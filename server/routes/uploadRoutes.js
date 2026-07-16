@@ -1,0 +1,10 @@
+const express = require("express");
+
+const upload = require("../config/multer");
+const { uploadPdf } = require("../controllers/uploadController");
+
+const router = express.Router();
+
+router.post("/", upload.single("pdf"), uploadPdf);
+
+module.exports = router;

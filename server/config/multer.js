@@ -1,39 +1,46 @@
-const multer = require('multer');
-const path = require('path');
+const multer = require("multer");
+const path = require("path");
 const fs = require("fs");
 
-const uploadDirectory = "uploads";
+const uploadDirectory = path.join(__dirname, "..", "uploads");
 
 if (!fs.existsSync(uploadDirectory)) {
     fs.mkdirSync(uploadDirectory, { recursive: true });
 }
 
 const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        cb(null, uploadDirectory);
+    destination(req, file, callback) {
+        callback(null, uploadDirectory);
     },
 
-    filename: (req, file, cb) => {
-        const uniqueName = `${Date.now()}-${file.originalname}`;
-        cb(null, uniqueName);
-    }
+    filename(req, file, callback) {
+        const safeOriginalName = file.originalname
+        .replace(/[^a-zA-Z0-9._-]/g, "_");
+
+        const uniqueName = `${Date.now()}-${safeOriginalName}`;
+
+        callback(null, uniqueName);
+    },
 });
 
-const fileFilter = (req, file, cb) => {
+function fileFilter(req, file, callback) {
     const extension = path.extname(file.originalname).toLowerCase();
-    if (extension === ".pdf") {
-        cb(null, true);
-    } else {
-        cb(new Error('Only PDF files are allowed!'), false);
-    }
-};
+    const isPdfMimeType = file.mimetype === "application/pdf";
 
-const upload = multer({
+    if (extension === ".pdf" && isPdfMimeType) {
+        callback(null, true);
+        return;
+    }
+
+    callback(new Error("Only PDF files are allowed."));
+}
+
+    const upload = multer({
     storage,
     fileFilter,
     limits: {
-        fileSize:10 * 1024 * 1024 // 10 MB
-    }
+        fileSize: 10 * 1024 * 1024,
+    },
 });
 
 module.exports = upload;

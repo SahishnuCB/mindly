@@ -1,3 +1,5 @@
+const createDocument = require("../utils/createDocument");
+
 const uploadPdf = (req, res) => {
     if (!req.file) {
         return res.status(400).json({ 
@@ -6,15 +8,12 @@ const uploadPdf = (req, res) => {
         });
     }
 
+    const document = createDocument(req.file);
+
     res.status(201).json({
         status: 'success',
         message: 'File uploaded successfully',
-        file: {
-            originalName: req.file.originalname,
-            storedName: req.file.filename,
-            size: req.file.size,
-            path: req.file.path
-        }
+        document,
     });
 };
 

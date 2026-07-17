@@ -1,0 +1,175 @@
+.network-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.network-svg {
+    width: 100%;
+    height: 100%;
+}
+
+.network-line {
+    stroke: url("#mindly-line-gradient");
+    stroke-width: 1.15;
+    opacity: 0.22;
+    animation: linePulse 7s ease-in-out infinite;
+}
+
+.line-delay-1 {
+    animation-delay: -1.4s;
+}
+
+.line-delay-2 {
+    animation-delay: -2.8s;
+}
+
+.line-delay-3 {
+    animation-delay: -4.2s;
+}
+
+.line-delay-4 {
+    animation-delay: -5.6s;
+}
+
+.node-core,
+.node-ring,
+.node-glow {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.node-core {
+    fill: #818cf8;
+    stroke: rgba(224, 231, 255, 0.75);
+    stroke-width: 0.8;
+    opacity: 0.8;
+    animation: nodePulse 6s ease-in-out infinite;
+}
+
+.node-core-hub {
+    fill: #a78bfa;
+    opacity: 1;
+}
+
+.node-ring {
+    fill: rgba(99, 102, 241, 0.08);
+    stroke: rgba(165, 180, 252, 0.32);
+    stroke-width: 1;
+    animation: ringPulse 6s ease-in-out infinite;
+}
+
+.node-glow {
+    fill: rgba(124, 58, 237, 0.08);
+    stroke: rgba(129, 140, 248, 0.12);
+    stroke-width: 1;
+    animation: glowPulse 7s ease-in-out infinite;
+}
+
+.node-delay-1>* {
+    animation-delay: -1s;
+}
+
+.node-delay-2>* {
+    animation-delay: -2s;
+}
+
+.node-delay-3>* {
+    animation-delay: -3s;
+}
+
+.node-delay-4>* {
+    animation-delay: -4s;
+}
+
+.node-delay-5>* {
+    animation-delay: -5s;
+}
+
+.network-center-mask {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse at 50% 48%,
+            rgba(5, 5, 14, 0.97) 0%,
+            rgba(5, 5, 14, 0.9) 24%,
+            rgba(5, 5, 14, 0.42) 43%,
+            transparent 68%);
+}
+
+.network-edge-fade {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(90deg,
+            rgba(4, 4, 11, 0.5),
+            transparent 14%,
+            transparent 86%,
+            rgba(4, 4, 11, 0.5));
+}
+
+@keyframes nodePulse {
+
+    0%,
+    100% {
+        opacity: 0.65;
+        transform: scale(0.92);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.12);
+    }
+}
+
+@keyframes ringPulse {
+
+    0%,
+    100% {
+        opacity: 0.45;
+        transform: scale(0.9);
+    }
+
+    50% {
+        opacity: 0.9;
+        transform: scale(1.16);
+    }
+}
+
+@keyframes glowPulse {
+
+    0%,
+    100% {
+        opacity: 0.25;
+        transform: scale(0.85);
+    }
+
+    50% {
+        opacity: 0.85;
+        transform: scale(1.25);
+    }
+}
+
+@keyframes linePulse {
+
+    0%,
+    100% {
+        opacity: 0.12;
+    }
+
+    50% {
+        opacity: 0.32;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .network-line,
+    .node-core,
+    .node-ring,
+    .node-glow {
+        animation: none;
+    }
+}

@@ -1,4 +1,35 @@
+# Node dependencies
+node_modules/
+client/node_modules/
 server/node_modules/
+
+# Environment variables
+.env
+client/.env
 server/.env
-server/.env.example
-server/uploads/
+worker/.env
+
+# Keep environment templates
+!.env.example
+!client/.env.example
+!server/.env.example
+!worker/.env.example
+
+# Frontend build output
+client/dist/
+
+# Backend uploads
+server/uploads/*
+!server/uploads/.gitkeep
+
+# Python
+worker/.venv/
+worker/__pycache__/
+worker/*.pyc
+worker/sample.pdf
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

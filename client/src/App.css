@@ -1,0 +1,184 @@
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap");
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Poppins,sans-serif;
+    background:#07070F;
+    color:#E8E8F2;
+}
+
+.screen{
+    min-height:100vh;
+    background:#07070F;
+    position:relative;
+    overflow:hidden;
+}
+
+/* Background graph */
+
+.network{
+    position:absolute;
+    inset:0;
+    background-image:
+    linear-gradient(rgba(99,102,241,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(99,102,241,.06) 1px,transparent 1px);
+
+    background-size:140px 140px;
+    opacity:.18;
+}
+
+.content{
+    position:relative;
+    z-index:5;
+
+    max-width:900px;
+    margin:auto;
+
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+
+    padding-top:90px;
+    text-align:center;
+}
+
+
+
+
+h1{
+    font-size:4rem;
+    font-weight:700;
+    color:#E8E8F2;
+    line-height:1.15;
+    max-width:760px;
+}
+
+h1 span{
+    color:#6366F1;
+}
+
+.subtitle{
+    margin-top:24px;
+    color:#6B6B8A;
+    font-size:1.15rem;
+    line-height:1.8;
+    max-width:700px;
+}
+
+/* Upload Card */
+
+.upload-box{
+
+    margin-top:70px;
+
+    width:100%;
+    max-width:900px;
+
+    background:#07070F;
+
+    border:2px dashed rgba(255,255,255,.07);
+
+    border-radius:28px;
+
+    padding:70px 40px;
+
+    transition:.3s;
+}
+
+.upload-icon {
+    width:90px;
+    height:90px;
+    margin:auto;
+    border-radius:22px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#07070F;
+    color:#6366F1;
+    font-size:34px;
+    margin-bottom:28px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.upload-icon:hover {
+    background:#07070F;
+    color:#6366F1;
+    transform: translateY(-4px) scale(1.08);
+    box-shadow: 0 0 25px rgba(99,102,241,0.5);
+}
+
+
+
+.upload-box h2{
+
+    font-size:2rem;
+    color:#E8E8F2;
+    font-weight:600;
+    margin-bottom:16px;
+
+}
+
+.upload-box p{
+
+    color:#6B6B8A;
+    font-size:1rem;
+
+}
+
+/* Responsive */
+
+@media(max-width:768px){
+
+h1{
+font-size:2.6rem;
+}
+
+.subtitle{
+font-size:1rem;
+padding:0 20px;
+}
+
+.upload-box{
+margin:50px 20px;
+padding:45px 20px;
+}
+
+.upload-box h2{
+font-size:1.4rem;
+}
+
+}
+
+.network{
+    position:absolute;
+    inset:0;
+    background:url("./assets/network.svg") center/cover no-repeat;
+    opacity:.25;
+}
+
+.network-bg{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    z-index:0;
+    pointer-events:none;
+}
+
+.network-bg line{
+    stroke:#6366F1;
+    stroke-width:0.12;
+    opacity:.18;
+}
+
+.network-bg circle{
+    fill:#6366F1;
+    opacity:.45;
+    filter:url(#glow);
+}

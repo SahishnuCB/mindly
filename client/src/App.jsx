@@ -10,6 +10,7 @@ function App() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [message, setMessage] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+  const [extraction, setExtraction] = useState(null);
 
   function validateFile(file) {
     if (!file) {
@@ -37,17 +38,23 @@ function App() {
     }
 
     setSelectedFile(file);
+    setExtraction(null);
     setMessage("");
   }
 
   function handleFileChange(event) {
     const file = event.target.files?.[0];
+
     selectFile(file);
 
     event.target.value = "";
   }
 
   function handleUploadBoxClick() {
+    if (isUploading) {
+      return;
+    }
+
     fileInputRef.current?.click();
   }
 
@@ -58,11 +65,20 @@ function App() {
   function handleDrop(event) {
     event.preventDefault();
 
-    const file = event.dataTransfer.files[0];
+    if (isUploading) {
+      return;
+    }
+
+    const file = event.dataTransfer.files?.[0];
+
     selectFile(file);
   }
 
   function handleUploadBoxKeyDown(event) {
+    if (isUploading) {
+      return;
+    }
+
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       fileInputRef.current?.click();
@@ -77,24 +93,51 @@ function App() {
 
     try {
       setIsUploading(true);
-      setMessage("Uploading PDF...");
+      setExtraction(null);
+      setMessage("Uploading and processing PDF...");
 
       const result = await uploadPdf(selectedFile);
 
-      setMessage(result.message || "PDF uploaded successfully.");
+      if (!result.extraction) {
+        throw new Error("The server did not return extraction data.");
+      }
+
+      setExtraction(result.extraction);
+
+      setMessage(
+        result.message ||
+          "PDF uploaded and processed successfully.",
+      );
+
       console.log("Uploaded document:", result.document);
+      console.log(
+        "Processed text:",
+        result.extraction.processedText,
+      );
+      console.log(
+        "Extracted concepts:",
+        result.extraction.concepts,
+      );
     } catch (error) {
-      setMessage(error.message);
+      setExtraction(null);
+
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while uploading the PDF.",
+      );
     } finally {
       setIsUploading(false);
     }
   }
 
+  const concepts = extraction?.concepts ?? [];
+
   return (
     <div className="screen">
       <Network />
 
-      <div className="content">
+      <main className="content">
         <h1>
           Turn any PDF into a
           <span> concept graph</span>
@@ -106,19 +149,24 @@ function App() {
         </p>
 
         <div
-          className={`upload-box ${selectedFile ? "file-selected" : ""}`}
+          className={`upload-box ${
+            selectedFile ? "file-selected" : ""
+          } ${isUploading ? "uploading" : ""}`}
           onClick={handleUploadBoxClick}
           onKeyDown={handleUploadBoxKeyDown}
           onDragOver={handleDragOver}
           onDrop={handleDrop}
           role="button"
           tabIndex={0}
+          aria-label="Choose a PDF file"
+          aria-disabled={isUploading}
         >
           <input
             ref={fileInputRef}
             type="file"
             accept="application/pdf"
             onChange={handleFileChange}
+            disabled={isUploading}
             hidden
           />
 
@@ -145,16 +193,66 @@ function App() {
 
         <button
           className="upload-button"
+          type="button"
           onClick={handleUpload}
           disabled={!selectedFile || isUploading}
         >
-          {isUploading ? "Uploading..." : "Create Concept Graph"}
+          {isUploading
+            ? "Creating Concept Graph..."
+            : "Create Concept Graph"}
         </button>
 
-        <p className="upload-message" role="status" aria-live="polite">
+        <p
+          className="upload-message"
+          role="status"
+          aria-live="polite"
+        >
           {message}
         </p>
-      </div>
+
+        {extraction && (
+          <section className="extraction-summary">
+            <h2>Extraction Summary</h2>
+
+            <p>Pages extracted: {extraction.pageCount}</p>
+
+            <p>
+              Characters extracted:{" "}
+              {extraction.totalCharacterCount.toLocaleString()}
+            </p>
+
+            <p>
+              Sentences extracted:{" "}
+              {extraction.processedText?.totalSentenceCount ?? 0}
+            </p>
+
+            <div className="concepts-preview">
+              <h3>Top Concepts</h3>
+
+              {concepts.length > 0 ? (
+                <div className="concept-list">
+                  {concepts.slice(0, 10).map((concept) => (
+                    <div
+                      className="concept-item"
+                      key={concept.id}
+                    >
+                      <span className="concept-name">
+                        {concept.name}
+                      </span>
+
+                      <span className="concept-frequency">
+                        {concept.frequency}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p>No concepts were found in this PDF.</p>
+              )}
+            </div>
+          </section>
+        )}
+      </main>
     </div>
   );
 }

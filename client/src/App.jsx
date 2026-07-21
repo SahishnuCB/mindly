@@ -3,6 +3,7 @@ import "./App.css";
 import Network from "./components/Network";
 import { FaArrowUpFromBracket } from "react-icons/fa6";
 import { uploadPdf } from "./services/api";
+import Graph from "./components/Graph";
 
 function App() {
   const fileInputRef = useRef(null);
@@ -90,73 +91,8 @@ function App() {
     }
   }
 
-  return (
-    <div className="screen">
-      <Network />
-
-      <div className="content">
-        <h1>
-          Turn any PDF into a
-          <span> concept graph</span>
-        </h1>
-
-        <p className="subtitle">
-          Turn textbooks, notes, and research papers into connected concepts
-          for faster learning.
-        </p>
-
-        <div
-          className={`upload-box ${selectedFile ? "file-selected" : ""}`}
-          onClick={handleUploadBoxClick}
-          onKeyDown={handleUploadBoxKeyDown}
-          onDragOver={handleDragOver}
-          onDrop={handleDrop}
-          role="button"
-          tabIndex={0}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/pdf"
-            onChange={handleFileChange}
-            hidden
-          />
-
-          <div className="upload-icon">
-            <FaArrowUpFromBracket />
-          </div>
-
-          {selectedFile ? (
-            <>
-              <h2>{selectedFile.name}</h2>
-
-              <p>
-                {(selectedFile.size / 1024 / 1024).toFixed(2)} MB · Click to
-                choose another PDF
-              </p>
-            </>
-          ) : (
-            <>
-              <h2>Drop a PDF or click to browse</h2>
-              <p>Supports .pdf files up to 10 MB</p>
-            </>
-          )}
-        </div>
-
-        <button
-          className="upload-button"
-          onClick={handleUpload}
-          disabled={!selectedFile || isUploading}
-        >
-          {isUploading ? "Uploading..." : "Create Concept Graph"}
-        </button>
-
-        <p className="upload-message" role="status" aria-live="polite">
-          {message}
-        </p>
-      </div>
-    </div>
-  );
+  
+  return <Graph />;
 }
 
 export default App;

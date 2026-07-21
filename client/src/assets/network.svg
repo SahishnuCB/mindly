@@ -1,1 +1,80 @@
-https://chatgpt.com/s/m_6a59265d845481918c157abec35801bd
+<?xml version="1.0" encoding="UTF-8"?>
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1920 1080"
+    preserveAspectRatio="xMidYMid slice">
+
+<defs>
+
+<filter id="glow">
+    <feGaussianBlur stdDeviation="2.8" result="blur"/>
+    <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+    </feMerge>
+</filter>
+
+<style>
+
+line{
+stroke:#6366F1;
+stroke-width:1;
+opacity:.18;
+}
+
+circle{
+fill:#6366F1;
+filter:url(#glow);
+opacity:.45;
+}
+
+.violet{
+fill:#7C3AED;
+opacity:.5;
+}
+
+.big{
+r:4;
+}
+
+.small{
+r:2;
+}
+
+</style>
+
+</defs>
+
+<g>
+
+<!-- Cluster 1 -->
+
+<line x1="-40" y1="130" x2="120" y2="170"/>
+<line x1="120" y1="170" x2="250" y2="110"/>
+<line x1="250" y1="110" x2="420" y2="210"/>
+<line x1="420" y1="210" x2="600" y2="150"/>
+<line x1="600" y1="150" x2="760" y2="270"/>
+<line x1="760" y1="270" x2="930" y2="210"/>
+<line x1="930" y1="210" x2="1080" y2="320"/>
+
+<circle class="big" cx="-40" cy="130"/>
+<circle class="small" cx="120" cy="170"/>
+<circle class="small" cx="250" cy="110"/>
+<circle class="big violet" cx="420" cy="210"/>
+<circle class="small" cx="600" cy="150"/>
+<circle class="small" cx="760" cy="270"/>
+<circle class="big" cx="930" cy="210"/>
+<circle class="small" cx="1080" cy="320"/>
+
+<!-- Cluster 2 -->
+
+<line x1="210" y1="520" x2="360" y2="440"/>
+<line x1="360" y1="440" x2="520" y2="540"/>
+<line x1="520" y1="540" x2="700" y2="470"/>
+<line x1="700" y1="470" x2="870" y2="620"/>
+
+<circle class="small" cx="210" cy="520"/>
+<circle class="big" cx="360" cy="440"/>
+<circle class="small" cx="520" cy="540"/>
+<circle class="small" cx="700" cy="470"/>
+<circle class="big violet" cx="870" cy="620"/>

@@ -23,7 +23,7 @@ def main():
         result = extract_text_from_pdf(pdf_path)
         processed_text = process_pages(result["pages"])
 
-        concepts = extract_concepts(processed_text["sentences"])
+        concepts = extract_concepts(processed_text["pages"])
 
         result["processedText"] = processed_text
         result["concepts"] = concepts

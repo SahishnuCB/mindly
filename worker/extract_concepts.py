@@ -1,6 +1,6 @@
 import re
 import spacy
-from collections import Counter
+from collections import Counter, defaultdict
 
 nlp = spacy.load("en_core_web_sm")
 
@@ -92,15 +92,21 @@ def calculate_score(concept, frequency):
     return frequency * phrase_weight
 
 
-def extract_concepts(sentences, limit=20):
+def extract_concepts(pages, limit=20):
     concept_counts = Counter()
+    concept_pages = defaultdict(set)
 
-    for doc in nlp.pipe(sentences, batch_size=32):
-        for chunk in doc.noun_chunks:
-            concept = normalize_concept(chunk)
+    for page in pages:
+        page_number = page["pageNumber"]
+        sentences = page["sentences"]
 
-            if is_valid_concept(concept):
-                concept_counts[concept] += 1
+        for doc in nlp.pipe(sentences, batch_size=32):
+            for chunk in doc.noun_chunks:
+                concept = normalize_concept(chunk)
+
+                if is_valid_concept(concept):
+                    concept_counts[concept] += 1
+                    concept_pages[concept].add(page_number)
 
     ranked_concepts = sorted(
         concept_counts.items(),
@@ -119,6 +125,7 @@ def extract_concepts(sentences, limit=20):
                 "id": f"concept-{index}",
                 "name": name,
                 "frequency": frequency,
+                "pages": sorted(concept_pages[name]),
             }
         )
 

@@ -1,12 +1,26 @@
 const pool = require("../config/database");
+
+const {
+    createSession,
+    revokeSession,
+} = require("../services/sessionService");
+
+const {
+    SESSION_COOKIE_NAME,
+    setSessionCookie,
+    clearSessionCookie,
+} = require("../config/sessionCookie");
+
 const {
     registerSchema,
     verifyEmailSchema,
+    loginSchema,
 } = require("../validators/authValidator");
 
 const {
     hashPassword,
     verifyPassword,
+    verifyLoginPassword,
 } = require("../utils/password");
 
 const {
@@ -146,7 +160,118 @@ async function verifyEmail(req, res, next) {
     }
 }
 
+async function login(req, res, next) {
+    res.set("Cache-Control", "no-store");
+
+    const validation = loginSchema.safeParse(req.body);
+
+    if (!validation.success) {
+        return res.status(400).json({
+            status: "error",
+            message: "Invalid login details.",
+        });
+    }
+
+    const { email, password } = validation.data;
+
+    const rejectLogin = () =>
+        res.status(401).json({
+            status: "error",
+            message: "Invalid email or password, or account unavailable.",
+        });
+
+    try {
+        const result = await pool.query(
+            `
+            SELECT
+                id,
+                name,
+                email,
+                password_hash,
+                email_verified_at
+            FROM users
+            WHERE email = $1
+            `,
+            [email],
+        );
+
+        const user = result.rows[0];
+
+        const passwordMatches =
+            await verifyLoginPassword(
+                user?.password_hash ?? null,
+                password
+            );
+
+        if (
+            !user ||
+            !passwordMatches ||
+            !user.email_verified_at
+        ) {
+            return rejectLogin();
+        }
+
+        const previousToken =
+            req.cookies?.[SESSION_COOKIE_NAME];
+
+        await revokeSession(previousToken);
+
+        const session = await createSession(user.id);
+
+        if (!session) {
+            return rejectLogin();
+        }
+
+        setSessionCookie(res, session);
+
+        return res.status(200).json({
+            status: "success",
+            message: "Login successful.",
+            user: {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                emailVerified: true,
+            },
+        });
+    } catch (error) {
+        return next(error);
+    }
+}
+
+function getCurrentUser(req, res) {
+    res.set("Cache-Control", "no-store");
+
+    return res.status(200).json({
+        status: "success",
+        user: req.user,
+    });
+}
+
+async function logout(req, res, next) {
+    res.set("Cache-Control", "no-store");
+
+    try {
+        const token =
+            req.cookies?.[SESSION_COOKIE_NAME];
+
+        await revokeSession(token);
+
+        clearSessionCookie(res);
+
+        return res.status(200).json({
+            status: "success",
+            message: "Logged out successfully.",
+        });
+    } catch (error) {
+        return next(error);
+    }
+}
+
 module.exports = {
     register,
     verifyEmail,
+    login,
+    getCurrentUser,
+    logout,
 };

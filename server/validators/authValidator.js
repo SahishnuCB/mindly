@@ -29,7 +29,13 @@ const verifyEmailSchema = z.object({
     password: registerSchema.shape.password,
 }).strict();
 
+const loginSchema = registerSchema.pick({
+    email: true,
+    password: true,
+}).strict();
+
 module.exports = {
     registerSchema,
     verifyEmailSchema,
+    loginSchema,
 };

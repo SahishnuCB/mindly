@@ -1,83 +1,130 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { FiArrowLeft } from "react-icons/fi";
+
+import MindlyIntro from "../components/MindlyIntro";
+import LandingHero from "../components/LandingHero";
+import LandingPreview from "../components/LandingPreview";
 
 import "./Site.css";
-import Network from "../components/Network";
-
-const features = [
-  {
-    icon: "▤",
-    title: "Multiple PDFs",
-    description: "Bring your study materials together.",
-  },
-  {
-    icon: "⌘",
-    title: "Concept graphs",
-    description: "See how important ideas connect.",
-  },
-  {
-    icon: "▢",
-    title: "Flashcards",
-    description: "Review key concepts as you learn.",
-  },
-];
+import "./LandingPolish.css";
 
 export default function LandingPage() {
+  const [view, setView] = useState("overview");
+
+  const overviewRef = useRef(null);
+  const exampleRef = useRef(null);
+  const hasNavigated = useRef(false);
+
+  function changeView(nextView) {
+    if (nextView === view) return;
+
+    hasNavigated.current = true;
+    setView(nextView);
+  }
+
+  useEffect(() => {
+    if (!hasNavigated.current) return;
+
+    const activeView =
+      view === "overview"
+        ? overviewRef.current
+        : exampleRef.current;
+
+    activeView?.focus({ preventScroll: true });
+  }, [view]);
+
   return (
-    <div className="site-page landing-page">
-      <Network />
+    <div className="site-page landing-polish cinema-page">
 
-      <header className="site-header landing-header">
-        <a className="brand" href="/">
-          <span className="brand-symbol">
-            <i /><i /><i />
-          </span>
-          <span>mindly</span>
-        </a>
+      <MindlyIntro />
 
-        <nav className="landing-nav">
-          <a href="/login">Log in</a>
-          <a href="/signup" className="nav-get-started">
-            Get started <span>↗</span>
-          </a>
-        </nav>
+      {/* Navigation */}
+
+      <header className="polish-header">
+        <div className="polish-header-inner">
+
+          <Link
+            className="brand"
+            to="/"
+            aria-label="Mindly home"
+            onClick={() => changeView("overview")}
+          >
+            <span className="brand-symbol" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+
+            <span>mindly</span>
+          </Link>
+
+          <nav
+            className="polish-nav"
+            aria-label="Main navigation"
+          >
+            <Link
+              className="polish-login"
+              to="/login"
+            >
+              Log in
+            </Link>
+
+            <Link
+              className="polish-signup"
+              to="/signup"
+            >
+              Get started
+            </Link>
+          </nav>
+
+        </div>
       </header>
 
-      <main className="landing-main">
-        <section className="hero-copy">
-          <p className="eyebrow">
-            THINK CLEARER. CONNECT IDEAS.
-          </p>
+      <main className="cinema-main">
 
-          <h1>
-            Turn what you read
-            <br />
-            into what you <span>know.</span>
-          </h1>
+        {/* Cinematic overview */}
 
-          <p className="hero-description">
-            Transform your PDFs into connected concepts and flashcards.
-            <br className="desktop-break" />
-            Learn with clarity, one idea at a time.
-          </p>
+        <div
+          ref={overviewRef}
+          className="cinema-view"
+          hidden={view !== "overview"}
+          tabIndex={-1}
+          aria-label="Mindly overview"
+        >
+          <LandingHero
+            onShowExample={() => changeView("example")}
+          />
+        </div>
 
-          <a className="hero-text-link" href="/signup">
-            Get started <span>→</span>
-          </a>
+        {/* Interactive workspace */}
+
+        <section
+          ref={exampleRef}
+          className="cinema-view cinema-example-view"
+          hidden={view !== "example"}
+          tabIndex={-1}
+          aria-label="Interactive Mindly example"
+        >
+          <div className="cinema-example-toolbar">
+
+            <button
+              type="button"
+              className="cinema-back"
+              onClick={() => changeView("overview")}
+            >
+              <FiArrowLeft aria-hidden="true" />
+              Back to overview
+            </button>
+
+          </div>
+
+          <LandingPreview />
+
         </section>
 
-        <section className="feature-row">
-          {features.map((feature) => (
-            <article className="feature-item" key={feature.title}>
-              <span className="feature-icon">{feature.icon}</span>
-
-              <div>
-                <h2>{feature.title}</h2>
-                <p>{feature.description}</p>
-              </div>
-            </article>
-          ))}
-        </section>
       </main>
+
     </div>
   );
 }
-

@@ -1,97 +1,157 @@
-import { useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { FiArrowLeft } from "react-icons/fi";
+
+import AuthCompanion from "../components/AuthCompanion";
+
 import "./Site.css";
-import Network from "../components/Network";
+import "./AuthPolish.css";
+
+const idleFocus = {
+  target: null,
+  privateField: null,
+};
 
 export default function AuthPage({ initialMode = "login" }) {
-const navigate = useNavigate();
-const [notice, setNotice] = useState("");
+  return (
+    <AuthScreen
+      key={initialMode}
+      isSignup={initialMode === "signup"}
+    />
+  );
+}
 
-const isSignup = initialMode === "signup";
+function AuthScreen({ isSignup }) {
+  const [notice, setNotice] = useState("");
+  const [focus, setFocus] = useState(idleFocus);
+
+  function handleFocus(event) {
+    const field = event.target;
+
+    if (!(field instanceof HTMLInputElement)) {
+      setFocus(idleFocus);
+      return;
+    }
+
+    if (
+      field.name === "password" ||
+      field.name === "confirmPassword"
+    ) {
+      setFocus({
+        target: null,
+        privateField: field.name,
+      });
+
+      return;
+    }
+
+    setFocus({
+      target: field,
+      privateField: null,
+    });
+  }
+
+  function handleBlur(event) {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      setFocus(idleFocus);
+    }
+  }
+
   function handleSubmit(event) {
     event.preventDefault();
 
     if (isSignup) {
-      setNotice("Connect your signup API to enable account creation.");
+      const formData = new FormData(event.currentTarget);
+
+      if (
+        formData.get("password") !==
+        formData.get("confirmPassword")
+      ) {
+        setNotice("Passwords do not match.");
+        return;
+      }
+
+      setNotice(
+        "Connect your signup API to enable account creation."
+      );
     } else {
-      setNotice("Connect your login API to enable sign in.");
+      setNotice(
+        "Connect your login API to enable sign in."
+      );
     }
   }
 
-function changeMode(nextMode) {
-  setNotice("");
-  navigate(nextMode === "signup" ? "/signup" : "/login");
-}
-
-  
-
   return (
-    <div className="site-page auth-page">
-      <Network />
+    <div className="site-page auth-page auth-polish">
 
-      <header className="site-header auth-header">
-        <a className="brand" href="/">
-          <span className="brand-symbol">
-            <i /><i /><i />
-          </span>
-          <span>mindly</span>
-        </a>
+      {/* Navigation */}
 
-        <a className="back-link" href="/">
-          ← Back
-        </a>
+      <header className="auth-header">
+        <div className="auth-header-inner">
+
+          <Link
+            className="brand"
+            to="/"
+            aria-label="Mindly home"
+          >
+            <span className="brand-symbol" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+
+            <span>mindly</span>
+          </Link>
+
+          <Link className="back-link" to="/">
+            <FiArrowLeft aria-hidden="true" />
+            Back to home
+          </Link>
+
+        </div>
       </header>
 
       <main className="auth-main">
-        <section className="auth-intro">
-          <p className="eyebrow">YOUR IDEAS, CONNECTED</p>
 
-          <h1>
-            Make your study materials work together.
-          </h1>
+        {/* Mindly companion */}
 
-          <div className="study-illustration">
-            <svg viewBox="0 0 420 270">
-              <g className="illustration-lines">
-                <path d="M210 133 L86 54 M210 133 L334 54 M210 133 L86 218 M210 133 L334 218" />
-              </g>
+        <div className="auth-companion-area">
+          <AuthCompanion
+            target={focus.target}
+            privateField={focus.privateField}
+          />
+        </div>
 
-              <g className="illustration-boxes">
-                <rect x="43" y="15" width="86" height="78" rx="15" />
-                <rect x="291" y="15" width="86" height="78" rx="15" />
-                <rect x="43" y="179" width="86" height="78" rx="15" />
-                <rect x="291" y="179" width="86" height="78" rx="15" />
-                <rect className="illustration-center" x="157" y="83" width="106" height="100" rx="19" />
-              </g>
+        {/* Authentication form */}
 
-              <g className="illustration-symbols">
-                <path d="M68 39h36v31H68z M74 48h24 M74 57h17" />
-                <path d="M312 43q18-14 36 0v30q-18-14-36 0z M348 43q18-14 36 0v30q-18-14-36 0z" />
-                <path d="M65 204l8 8 13-15 M91 207h23 M65 229l8 8 13-15 M91 232h23" />
-                <path d="M313 240v-18 M330 240v-30 M347 240v-43 M364 240v-56" />
-                <path d="M181 124l29-15 29 15-29 15z M190 130v22q20 16 40 0v-22 M239 125v19" />
-              </g>
-            </svg>
-          </div>
-        </section>
-
-        <section className="auth-panel">
+        <section
+          className="auth-panel"
+          aria-labelledby="auth-title"
+        >
           <div className="auth-heading">
-            <h2>
-              {isSignup ? "Create your account" : "Welcome back"}
-            </h2>
+            <h1 id="auth-title">
+              {isSignup
+                ? "Create your account"
+                : "Welcome back"}
+            </h1>
 
             <p>
               {isSignup
-                ? "Get started with Mindly"
-                : "Log in to continue to Mindly"}
+                ? "Start connecting your ideas."
+                : "Log in to your Mindly workspace."}
             </p>
           </div>
 
-          <form className="auth-form" onSubmit={handleSubmit}>
+          <form
+            className="auth-form"
+            onSubmit={handleSubmit}
+            onFocusCapture={handleFocus}
+            onBlurCapture={handleBlur}
+          >
             {isSignup && (
               <label>
                 Full name
+
                 <input
                   type="text"
                   name="name"
@@ -104,6 +164,7 @@ function changeMode(nextMode) {
 
             <label>
               Email address
+
               <input
                 type="email"
                 name="email"
@@ -115,12 +176,15 @@ function changeMode(nextMode) {
 
             <label>
               Password
+
               <input
                 type="password"
                 name="password"
                 placeholder="Enter your password"
                 autoComplete={
-                  isSignup ? "new-password" : "current-password"
+                  isSignup
+                    ? "new-password"
+                    : "current-password"
                 }
                 minLength={8}
                 required
@@ -130,6 +194,7 @@ function changeMode(nextMode) {
             {isSignup && (
               <label>
                 Confirm password
+
                 <input
                   type="password"
                   name="confirmPassword"
@@ -142,16 +207,17 @@ function changeMode(nextMode) {
             )}
 
             {!isSignup && (
-              <a
+              <button
                 className="forgot-link"
-                href="#forgot-password"
-                onClick={(event) => {
-                  event.preventDefault();
-                  setNotice("Password reset will be available after API integration.");
-                }}
+                type="button"
+                onClick={() =>
+                  setNotice(
+                    "Password reset will be available after API integration."
+                  )
+                }
               >
                 Forgot password?
-              </a>
+              </button>
             )}
 
             <button
@@ -173,13 +239,11 @@ function changeMode(nextMode) {
               ? "Already have an account?"
               : "Don't have an account?"}{" "}
 
-            <button
-              type="button"
-              onClick={() => changeMode(isSignup ? "login" : "signup")}
-            >
+            <Link to={isSignup ? "/login" : "/signup"}>
               {isSignup ? "Log in" : "Sign up"}
-            </button>
+            </Link>
           </p>
+
         </section>
       </main>
     </div>

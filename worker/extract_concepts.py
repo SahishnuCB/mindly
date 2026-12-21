@@ -1,7 +1,31 @@
+import re
 import spacy
 from collections import Counter
 
 nlp = spacy.load("en_core_web_sm")
+
+GENERIC_CONCEPTS = {
+    "example",
+    "type",
+    "value",
+    "thing",
+    "case",
+    "difference",
+    "change",
+    "effect",
+    "quantity",
+    "condition",
+    "presence",
+    "part",
+    "way",
+    "kind",
+    "number",
+    "section",
+    "figure",
+    "table",
+    "page",
+    "result",
+}
 
 
 def normalize_concept(chunk):
@@ -23,13 +47,49 @@ def normalize_concept(chunk):
 
 
 def is_valid_concept(concept):
+    if concept in GENERIC_CONCEPTS:
+        return False
+
     if len(concept) < 3:
+        return False
+
+    words = concept.split()
+
+    if len(words) > 6:
         return False
 
     if not any(char.isalpha() for char in concept):
         return False
 
+    digit_count = sum(char.isdigit() for char in concept)
+
+    if digit_count / len(concept) > 0.2:
+        return False
+
+    if not concept[0].isalpha():
+        return False
+
+    if not concept[-1].isalnum():
+        return False
+
+    if not re.fullmatch(r"[a-z0-9]+(?:[ -][a-z0-9]+)*", concept):
+        return False
+
+    if any(len(word) == 1 for word in words):
+        return False
+
+    if len(words) != len(set(words)):
+        return False
+
     return True
+
+
+def calculate_score(concept, frequency):
+    word_count = len(concept.split())
+
+    phrase_weight = 1 + (word_count - 1) * 0.5
+
+    return frequency * phrase_weight
 
 
 def extract_concepts(sentences, limit=20):
@@ -42,10 +102,16 @@ def extract_concepts(sentences, limit=20):
             if is_valid_concept(concept):
                 concept_counts[concept] += 1
 
+    ranked_concepts = sorted(
+        concept_counts.items(),
+        key=lambda item: calculate_score(item[0], item[1]),
+        reverse=True,
+    )[:limit]
+
     concepts = []
 
     for index, (name, frequency) in enumerate(
-        concept_counts.most_common(limit),
+        ranked_concepts,
         start=1,
     ):
         concepts.append(

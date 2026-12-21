@@ -1,32 +1,42 @@
 # Node dependencies
 node_modules/
-client/node_modules/
-server/node_modules/
 
-# Environment variables
+# Environment variables and secrets
 .env
-client/.env
-server/.env
-worker/.env
-
-# Keep environment templates
+.env.*
 !.env.example
-!client/.env.example
-!server/.env.example
-!worker/.env.example
 
 # Frontend build output
-client/dist/
+/client/dist/
+.vite/
 
 # Backend uploads
-server/uploads/*
-!server/uploads/.gitkeep
+/server/uploads/*
+!/server/uploads/.gitkeep
 
-# Python
-worker/.venv/
-worker/__pycache__/
-worker/*.pyc
-worker/sample.pdf
+# Python virtual environments
+.venv/
+venv/
+
+# Python caches and build artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+/worker/sample.pdf
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+
+# Testing output
+coverage/
 
 # Editors and operating systems
 .vscode/

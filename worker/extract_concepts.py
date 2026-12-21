@@ -1,65 +1,32 @@
-import re
+import spacy
 from collections import Counter
 
-STOP_WORDS = {
-    "the",
-    "and",
-    "for",
-    "that",
-    "with",
-    "this",
-    "from",
-    "are",
-    "was",
-    "were",
-    "have",
-    "has",
-    "had",
-    "but",
-    "not",
-    "you",
-    "your",
-    "their",
-    "they",
-    "into",
-    "can",
-    "will",
-    "would",
-    "should",
-    "could",
-    "about",
-    "which",
-    "when",
-    "where",
-    "what",
-    "who",
-    "how",
-}
+nlp = spacy.load("en_core_web_sm")
 
 
-def normalize_word(word):
-    word = word.lower().strip("-")
+def normalize_concept(chunk):
+    words = []
 
-    if word.endswith("ies") and len(word) > 4:
-        return word[:-3] + "y"
+    for token in chunk:
+        if token.is_stop or token.is_space:
+            continue
 
-    if word.endswith("s") and not word.endswith("ss") and len(word) > 4:
-        return word[:-1]
+        if token.is_punct and token.text != "-":
+            continue
 
-    return word
+        words.append(token.lemma_.lower())
+
+    concept = " ".join(words)
+    concept = concept.replace(" - ", "-")
+
+    return concept.strip()
 
 
-def is_valid_concept(word):
-    if word in STOP_WORDS:
+def is_valid_concept(concept):
+    if len(concept) < 3:
         return False
 
-    if len(word) < 3:
-        return False
-
-    if not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", word):
-        return False
-
-    if word.startswith("icken"):
+    if not any(char.isalpha() for char in concept):
         return False
 
     return True
@@ -68,17 +35,12 @@ def is_valid_concept(word):
 def extract_concepts(sentences, limit=20):
     concept_counts = Counter()
 
-    for sentence in sentences:
-        words = re.findall(
-            r"\b[A-Za-z][A-Za-z-]{2,}\b",
-            sentence,
-        )
+    for doc in nlp.pipe(sentences, batch_size=32):
+        for chunk in doc.noun_chunks:
+            concept = normalize_concept(chunk)
 
-        for word in words:
-            normalized_word = normalize_word(word)
-
-            if is_valid_concept(normalized_word):
-                concept_counts[normalized_word] += 1
+            if is_valid_concept(concept):
+                concept_counts[concept] += 1
 
     concepts = []
 

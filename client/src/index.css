@@ -1,30 +1,29 @@
-:root {
-  font-family: "Poppins", sans-serif;
-  color: #e8e8f2;
-  background: #07070f;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
 
 * {
   box-sizing: border-box;
 }
 
-html {
+:root {
+  font-family: "DM Sans", sans-serif;
+  color: #f5f5fa;
+  background: #090a12;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+html,
+body,
+#root {
+  width: 100%;
   min-width: 320px;
   min-height: 100%;
-  background: #07070f;
+  margin: 0;
 }
 
 body {
-  margin: 0;
-  min-width: 320px;
   min-height: 100vh;
-  background: #07070f;
+  background: #090a12;
 }
 
 button,
@@ -33,15 +32,14 @@ input {
 }
 
 button {
-  border: none;
+  border: 0;
+}
+
+a {
+  color: inherit;
 }
 
 img,
 svg {
   display: block;
-}
-
-#root {
-  width: 100%;
-  min-height: 100vh;
 }

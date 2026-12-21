@@ -1,7 +1,12 @@
 const express = require("express");
-const { register } = require("../controllers/authController");
+const {
+    register,
+    verifyEmail,
+} = require("../controllers/authController");
+
 const {
     registrationLimiter,
+    verificationLimiter,
 } = require("../middleware/authRateLimiter");
 
 const router = express.Router();
@@ -20,6 +25,22 @@ router.post(
         next();
     },
     register
+);
+
+router.post(
+    "/verify-email",
+    verificationLimiter,
+    (req, res, next) => {
+        if (!req.is("application/json")) {
+            return res.status(415).json({
+                status: "error",
+                message: "Content-Type must be application/json.",
+            });
+        }
+
+        next();
+    },
+    verifyEmail,
 );
 
 module.exports = router;

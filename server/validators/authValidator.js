@@ -24,6 +24,12 @@ const registerSchema = z.object({
         ),
 }).strict();
 
+const verifyEmailSchema = z.object({
+    token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+    password: registerSchema.shape.password,
+}).strict();
+
 module.exports = {
     registerSchema,
+    verifyEmailSchema,
 };

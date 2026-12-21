@@ -25,7 +25,7 @@ export default function LandingPage() {
     <div className="site-page landing-page">
       <Network />
 
-      <header className="site-header">
+      <header className="site-header landing-header">
         <a className="brand" href="/">
           <span className="brand-symbol">
             <i /><i /><i />
@@ -33,12 +33,10 @@ export default function LandingPage() {
           <span>mindly</span>
         </a>
 
-        <nav className="header-actions">
-          <a className="button button-quiet" href="/login">
-            Log in
-          </a>
-          <a className="button button-primary" href="/signup">
-            Get started
+        <nav className="landing-nav">
+          <a href="/login">Log in</a>
+          <a href="/signup" className="nav-get-started">
+            Get started <span>↗</span>
           </a>
         </nav>
       </header>
@@ -61,20 +59,15 @@ export default function LandingPage() {
             Learn with clarity, one idea at a time.
           </p>
 
-          <a
-            className="button button-primary hero-button"
-            href="/signup"
-          >
-            Create an account
+          <a className="hero-text-link" href="/signup">
+            Get started <span>→</span>
           </a>
         </section>
 
         <section className="feature-row">
           {features.map((feature) => (
             <article className="feature-item" key={feature.title}>
-              <span className="feature-icon">
-                {feature.icon}
-              </span>
+              <span className="feature-icon">{feature.icon}</span>
 
               <div>
                 <h2>{feature.title}</h2>
@@ -87,3 +80,4 @@ export default function LandingPage() {
     </div>
   );
 }
+

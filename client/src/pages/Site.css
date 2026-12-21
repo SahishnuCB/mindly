@@ -419,3 +419,251 @@
   .header-actions .button { padding-inline: 11px; }
   .hero-copy h1 { font-size: 2.35rem; }
 }
+
+
+
+.landing-page {
+  height: 100vh;
+  height: 100svh;
+  min-height: 560px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Header */
+
+.landing-header {
+  flex-shrink: 0;
+  min-height: 70px;
+  padding: 0 clamp(28px, 6vw, 90px);
+  border-bottom: 1px solid rgba(180, 175, 215, 0.12);
+}
+
+.landing-nav {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.landing-nav a {
+  color: #c2c0d0;
+  text-decoration: none;
+  font: 500 0.9rem "DM Sans", sans-serif;
+  transition: color 0.2s ease;
+}
+
+.landing-nav a:hover {
+  color: #ffffff;
+}
+
+.landing-nav .nav-get-started {
+  color: #b2a5fa;
+}
+
+.nav-get-started span {
+  margin-left: 3px;
+}
+
+/* Main layout */
+
+.landing-main {
+  flex: 1;
+  width: min(1120px, calc(100% - 64px));
+  min-height: 0;
+  margin: 0 auto;
+  padding: 35px 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Hero */
+
+.hero-copy {
+  max-width: 850px;
+}
+
+.hero-copy .eyebrow {
+  margin-bottom: 20px;
+  font-size: 0.7rem;
+  letter-spacing: 0.19em;
+}
+
+.hero-copy h1 {
+  font-size: clamp(2.8rem, 5.2vw, 4.65rem);
+  line-height: 1.12;
+  letter-spacing: -0.065em;
+  font-weight: 800;
+}
+
+.hero-copy h1 span {
+  color: #a99afa;
+}
+
+.hero-description {
+  margin-top: 21px;
+  font-size: clamp(0.95rem, 1.3vw, 1.08rem);
+  line-height: 1.8;
+  color: #a4a4b5;
+}
+
+/* Minimal CTA */
+
+.hero-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 23px;
+  color: #b3a5fa;
+  text-decoration: none;
+  font: 600 0.94rem "DM Sans", sans-serif;
+  transition: gap 0.2s ease, color 0.2s ease;
+}
+
+.hero-text-link:hover {
+  gap: 15px;
+  color: #d0c7ff;
+}
+
+.hero-text-link span {
+  font-size: 1.2rem;
+}
+
+/* Feature sections */
+
+.feature-row {
+  flex-shrink: 0;
+  margin-top: auto;
+  margin-bottom: 35px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid rgba(177, 171, 218, 0.17);
+  border-bottom: 1px solid rgba(177, 171, 218, 0.17);
+}
+
+.feature-item {
+  min-height: 105px;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+
+.feature-item + .feature-item {
+  border-left: 1px solid rgba(177, 171, 218, 0.17);
+}
+
+.feature-icon {
+  flex-shrink: 0;
+  color: #a99afa;
+  font-size: 1.9rem;
+}
+
+.feature-item h2 {
+  margin: 0;
+  font: 650 1rem Manrope, sans-serif;
+  color: #eeedf5;
+}
+
+.feature-item p {
+  margin-top: 7px;
+  font: 400 0.82rem/1.5 "DM Sans", sans-serif;
+  color: #9696a8;
+}
+
+/* Smaller desktop screens */
+
+@media (max-height: 700px) and (min-width: 761px) {
+  .landing-main {
+    padding-top: 20px;
+  }
+
+  .hero-copy h1 {
+    font-size: clamp(2.6rem, 4.5vw, 3.7rem);
+  }
+
+  .hero-copy .eyebrow {
+    margin-bottom: 12px;
+  }
+
+  .hero-description {
+    margin-top: 13px;
+  }
+
+  .hero-text-link {
+    margin-top: 15px;
+  }
+
+  .feature-item {
+    min-height: 85px;
+  }
+
+  .feature-row {
+    margin-bottom: 20px;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 760px) {
+  .landing-page {
+    height: auto;
+    min-height: 100svh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .landing-header {
+    min-height: 68px;
+    padding: 0 22px;
+  }
+
+  .landing-nav {
+    gap: 19px;
+  }
+
+  .landing-main {
+    width: calc(100% - 44px);
+    min-height: calc(100svh - 68px);
+    padding: 85px 0 25px;
+  }
+
+  .hero-copy h1 {
+    font-size: clamp(2.5rem, 9vw, 3.8rem);
+  }
+
+  .desktop-break {
+    display: none;
+  }
+
+  .feature-row {
+    grid-template-columns: 1fr;
+    margin-top: 70px;
+    margin-bottom: 15px;
+  }
+
+  .feature-item {
+    min-height: 82px;
+    padding: 15px 5px;
+  }
+
+  .feature-item + .feature-item {
+    border-left: none;
+    border-top: 1px solid rgba(177, 171, 218, 0.17);
+  }
+}
+
+@media (max-width: 380px) {
+  .landing-header {
+    padding: 0 15px;
+  }
+
+  .landing-nav {
+    gap: 13px;
+  }
+
+  .landing-nav a {
+    font-size: 0.82rem;
+  }
+}

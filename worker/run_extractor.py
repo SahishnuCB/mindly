@@ -1,7 +1,8 @@
 import json
 import sys
-
+from process_text import process_pages
 from extract_text import extract_text_from_pdf
+from extract_concepts import extract_concepts
 
 
 def main():
@@ -20,6 +21,12 @@ def main():
 
     try:
         result = extract_text_from_pdf(pdf_path)
+        processed_text = process_pages(result["pages"])
+
+        concepts = extract_concepts(processed_text["sentences"])
+
+        result["processedText"] = processed_text
+        result["concepts"] = concepts
 
         print(
             json.dumps(

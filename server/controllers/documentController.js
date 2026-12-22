@@ -12,6 +12,7 @@ const {
     isStorageKeyReferenced,
     listDocuments: listStoredDocuments,
     getDocument: getStoredDocument,
+    getDocumentExtraction: getStoredExtraction,
 } = require("../services/documentService");
 
 const {
@@ -204,8 +205,74 @@ async function getDocument(req, res, next) {
     }
 }
 
+async function getDocumentExtraction(req, res, next) {
+    res.set("Cache-Control", "no-store");
+
+    const validation = documentIdSchema.safeParse(
+        req.params.documentId
+    );
+
+    if (!validation.success) {
+        return res.status(400).json({
+            status: "error",
+            message: "Invalid document ID.",
+        });
+    }
+
+    try {
+        const extraction = await getStoredExtraction(
+            req.user.id,
+            req.workspace.id,
+            validation.data,
+        );
+
+        if (!extraction) {
+            return res.status(404).json({
+                status: "error",
+                message: "Document not found.",
+            });
+        }
+
+        if (extraction.jobStatus !== "completed") {
+            return res.status(409).json({
+                status: "error",
+                message:
+                    extraction.jobStatus === "failed"
+                        ? "Document extraction failed."
+                        : "Document extraction is not ready.",
+
+                job: {
+                    status: extraction.jobStatus,
+                    errorCode: extraction.errorCode,
+                },
+            });
+        }
+
+        if (!extraction.result) {
+            throw new Error(
+                "Completed document has no extraction result."
+            );
+        }
+
+        return res.status(200).json({
+            status: "success",
+
+            extraction: {
+                documentId: extraction.documentId,
+                pipelineVersion: extraction.pipelineVersion,
+                extractedAt: extraction.extractedAt,
+                data: extraction.result,
+            },
+        });
+
+    } catch (error) {
+        return next(error);
+    }
+}
+
 module.exports = {
     uploadDocument,
     listDocuments,
     getDocument,
+    getDocumentExtraction,
 };

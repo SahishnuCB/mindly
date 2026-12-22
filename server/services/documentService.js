@@ -353,9 +353,50 @@ async function getDocument(
     return formatDocument(result.rows[0]);
 }
 
+async function getDocumentExtraction(
+    ownerId,
+    workspaceId,
+    documentId,
+) {
+    const result = await pool.query(
+        `
+        SELECT
+            d.id AS "documentId",
+            j.status AS "jobStatus",
+            j.error_code AS "errorCode",
+            e.pipeline_version AS "pipelineVersion",
+            e.extracted_at AS "extractedAt",
+            e.result
+        FROM documents d
+
+        JOIN workspaces w
+            ON w.id = d.workspace_id
+
+        JOIN document_jobs j
+            ON j.document_id = d.id
+
+        LEFT JOIN document_extractions e
+            ON e.document_id = d.id
+            AND j.status = 'completed'
+
+        WHERE d.id = $1
+        AND w.id = $2
+        AND w.owner_id = $3
+        `,
+        [
+            documentId,
+            workspaceId,
+            ownerId,
+        ],
+    );
+
+    return result.rows[0] ?? null;
+}
+
 module.exports = {
     createDocument,
     isStorageKeyReferenced,
     listDocuments,
     getDocument,
+    getDocumentExtraction,
 };

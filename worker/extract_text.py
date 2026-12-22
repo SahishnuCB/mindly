@@ -3,37 +3,95 @@ from pathlib import Path
 import pymupdf
 
 
+MAX_PAGES = 300
+
+MAX_PAGE_CHARACTERS = 50_000
+
+MAX_DOCUMENT_CHARACTERS = 1_000_000
+
+
+class ExtractionError(Exception):
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
 def extract_text_from_pdf(pdf_path: str) -> dict:
     path = Path(pdf_path)
 
-    if not path.exists():
-        raise FileNotFoundError(f"PDF not found: {path}")
+    if not path.is_file():
+        raise ExtractionError("FILE_NOT_FOUND")
 
     pages = []
+    total_characters = 0
 
-    with pymupdf.open(path) as document:
-        for page_number, page in enumerate(document, start=1):
-            text = page.get_text("text").strip()
+    try:
+        with pymupdf.open(path) as document:
 
-            pages.append(
-                {
-                    "pageNumber": page_number,
-                    "text": text,
-                    "characterCount": len(text),
-                }
-            )
+            if not document.is_pdf:
+                raise ExtractionError("INVALID_PDF")
+
+            if document.needs_pass:
+                raise ExtractionError(
+                    "PDF_PASSWORD_REQUIRED"
+                )
+
+            if document.page_count == 0:
+                raise ExtractionError("EMPTY_PDF")
+
+            if document.page_count > MAX_PAGES:
+                raise ExtractionError(
+                    "PAGE_LIMIT_EXCEEDED"
+                )
+
+            for page_number, page in enumerate(
+                document,
+                start=1,
+            ):
+                text = page.get_text("text").strip()
+
+                character_count = len(text)
+
+                if character_count > MAX_PAGE_CHARACTERS:
+                    raise ExtractionError(
+                        "TEXT_LIMIT_EXCEEDED"
+                    )
+
+                total_characters += character_count
+
+                if (
+                    total_characters >
+                    MAX_DOCUMENT_CHARACTERS
+                ):
+                    raise ExtractionError(
+                        "TEXT_LIMIT_EXCEEDED"
+                    )
+
+                pages.append(
+                    {
+                        "pageNumber": page_number,
+                        "text": text,
+                        "characterCount": character_count,
+                    }
+                )
+
+    except (
+        pymupdf.FileDataError,
+        pymupdf.EmptyFileError,
+    ):
+        raise ExtractionError("INVALID_PDF") from None
+
+    except FileNotFoundError:
+        raise ExtractionError("FILE_NOT_FOUND") from None
+
+    if total_characters == 0:
+        raise ExtractionError(
+            "NO_EXTRACTABLE_TEXT"
+        )
 
     return {
         "fileName": path.name,
         "pageCount": len(pages),
         "pages": pages,
-        "totalCharacterCount": sum(page["characterCount"] for page in pages),
+        "totalCharacterCount": total_characters,
     }
-
-
-if __name__ == "__main__":
-    result = extract_text_from_pdf("sample.pdf")
-
-    for page in result["pages"]:
-        print(f"\n--- Page {page['pageNumber']} ---")
-        print(page["text"])

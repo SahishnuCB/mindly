@@ -13,6 +13,7 @@ const {
     uploadDocument,
     listDocuments,
     getDocument,
+    getDocumentExtraction,
 } = require("../controllers/documentController");
 
 const {
@@ -79,6 +80,12 @@ router.get(
     "/:id/documents/:documentId",
     requireWorkspace,
     getDocument,
+);
+
+router.get(
+    "/:id/documents/:documentId/extraction",
+    requireWorkspace,
+    getDocumentExtraction,
 );
 
 module.exports = router;

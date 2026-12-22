@@ -1,5 +1,6 @@
 import re
 import spacy
+from extract_relationships import detect_relationship
 from collections import Counter, defaultdict
 
 nlp = spacy.load("en_core_web_sm")
@@ -38,7 +39,10 @@ def normalize_concept(chunk):
         if token.is_punct and token.text != "-":
             continue
 
-        words.append(token.lemma_.lower())
+        if token.pos_ == "ADJ" or token.tag_ in {"VBN", "VBG"}:
+            words.append(token.text.lower())
+        else:
+            words.append(token.lemma_.lower())
 
     concept = " ".join(words)
     concept = concept.replace(" - ", "-")
@@ -124,10 +128,44 @@ def record_evidence(evidence, page_number, span):
             return
 
 
-def extract_concepts(pages, source_pages, limit=20):
+MAX_RELATIONSHIPS = 30
+
+
+def build_evidence(spans, source_texts):
+    evidence = []
+
+    for item in sorted(
+        spans,
+        key=lambda item: (
+            item["pageNumber"],
+            item["startOffset"],
+        ),
+    ):
+        source = source_texts[item["pageNumber"]]
+
+        start = item["startOffset"]
+        end = item["endOffset"]
+
+        if not 0 <= start < end <= len(source):
+            raise ValueError("Invalid source span.")
+
+        evidence.append(
+            {
+                **item,
+                "quote": source[start:end],
+            }
+        )
+
+    return evidence
+
+
+def extract_knowledge(pages, source_pages, limit=20):
     concept_counts = Counter()
     concept_pages = defaultdict(set)
     concept_evidence = defaultdict(list)
+
+    relationship_counts = Counter()
+    relationship_evidence = defaultdict(list)
 
     source_texts = {page["pageNumber"]: page["text"] for page in source_pages}
 
@@ -146,6 +184,8 @@ def extract_concepts(pages, source_pages, limit=20):
             spans,
             strict=True,
         ):
+            recognized_concepts = []
+
             for chunk in doc.noun_chunks:
                 concept = normalize_concept(chunk)
 
@@ -155,8 +195,30 @@ def extract_concepts(pages, source_pages, limit=20):
                 concept_counts[concept] += 1
                 concept_pages[concept].add(page_number)
 
+                recognized_concepts.append((chunk, concept))
+
                 record_evidence(
                     concept_evidence[concept],
+                    page_number,
+                    span,
+                )
+
+            relationship = detect_relationship(
+                doc,
+                recognized_concepts,
+            )
+
+            if relationship:
+                key = (
+                    relationship["sourceName"],
+                    relationship["targetName"],
+                    relationship["type"],
+                )
+
+                relationship_counts[key] += 1
+
+                record_evidence(
+                    relationship_evidence[key],
                     page_number,
                     span,
                 )
@@ -170,43 +232,72 @@ def extract_concepts(pages, source_pages, limit=20):
     )[:limit]
 
     concepts = []
+    concept_ids = {}
 
     for index, (name, frequency) in enumerate(
         ranked_concepts,
         start=1,
     ):
-        evidence = []
+        concept_id = f"concept-{index}"
 
-        for item in sorted(
-            concept_evidence[name],
-            key=lambda item: (
-                item["pageNumber"],
-                item["startOffset"],
-            ),
-        ):
-            source = source_texts[item["pageNumber"]]
-
-            start = item["startOffset"]
-            end = item["endOffset"]
-
-            if not 0 <= start < end <= len(source):
-                raise ValueError("Invalid source span.")
-
-            evidence.append(
-                {
-                    **item,
-                    "quote": source[start:end],
-                }
-            )
+        concept_ids[name] = concept_id
 
         concepts.append(
             {
-                "id": f"concept-{index}",
+                "id": concept_id,
                 "name": name,
                 "frequency": frequency,
                 "pages": sorted(concept_pages[name]),
-                "evidence": evidence,
+                "evidence": build_evidence(
+                    concept_evidence[name],
+                    source_texts,
+                ),
             }
         )
 
-    return concepts
+    ranked_relationships = sorted(
+        (
+            (key, frequency)
+            for key, frequency in relationship_counts.items()
+            if key[0] in concept_ids and key[1] in concept_ids
+        ),
+        key=lambda item: (
+            -item[1],
+            item[0],
+        ),
+    )[:MAX_RELATIONSHIPS]
+
+    relationships = []
+
+    for index, (key, frequency) in enumerate(
+        ranked_relationships,
+        start=1,
+    ):
+        source, target, relationship_type = key
+
+        relationships.append(
+            {
+                "id": f"relationship-{index}",
+                "sourceConceptId": concept_ids[source],
+                "targetConceptId": concept_ids[target],
+                "type": relationship_type,
+                "frequency": frequency,
+                "evidence": build_evidence(
+                    relationship_evidence[key],
+                    source_texts,
+                ),
+            }
+        )
+
+    return {
+        "concepts": concepts,
+        "relationships": relationships,
+    }
+
+
+def extract_concepts(pages, source_pages, limit=20):
+    return extract_knowledge(
+        pages,
+        source_pages,
+        limit,
+    )["concepts"]

@@ -52,6 +52,8 @@ function createFixture() {
             ],
         },
 
+        relationships: [],
+
         concepts: [
             {
                 id: "concept-1",
@@ -111,6 +113,84 @@ test("Rejects evidence outside recognized sentence spans", () => {
 
     evidence.endOffset -= 1;
     evidence.quote = evidence.quote.slice(0, -1);
+
+    assert.equal(isValidExtraction(fixture), false);
+});
+
+function createGraphFixture() {
+    const fixture = createFixture();
+
+    const source = fixture.concepts[0];
+
+    const target = {
+        ...structuredClone(source),
+        id: "concept-2",
+        name: "error",
+    };
+
+    fixture.concepts.push(target);
+
+    fixture.relationships.push({
+        id: "relationship-1",
+        sourceConceptId: source.id,
+        targetConceptId: target.id,
+        type: "reduces",
+        frequency: 1,
+        evidence: structuredClone(source.evidence),
+    });
+
+    return fixture;
+}
+
+test("Accepts valid graph relationships", () => {
+    assert.equal(
+        isValidExtraction(createGraphFixture()),
+        true
+    );
+});
+
+test("Rejects dangling relationship references", () => {
+    const fixture = createGraphFixture();
+
+    fixture.relationships[0].targetConceptId =
+        "concept-999";
+
+    assert.equal(isValidExtraction(fixture), false);
+});
+
+test("Rejects self-connections", () => {
+    const fixture = createGraphFixture();
+
+    fixture.relationships[0].targetConceptId =
+        "concept-1";
+
+    assert.equal(isValidExtraction(fixture), false);
+});
+
+test("Rejects unsupported relationship types", () => {
+    const fixture = createGraphFixture();
+
+    fixture.relationships[0].type = "unsupported";
+
+    assert.equal(isValidExtraction(fixture), false);
+});
+
+test("Rejects duplicate relationships", () => {
+    const fixture = createGraphFixture();
+
+    fixture.relationships.push({
+        ...structuredClone(fixture.relationships[0]),
+        id: "relationship-2",
+    });
+
+    assert.equal(isValidExtraction(fixture), false);
+});
+
+test("Rejects altered relationship evidence", () => {
+    const fixture = createGraphFixture();
+
+    fixture.relationships[0].evidence[0].quote =
+        "Negative feedback increases error.";
 
     assert.equal(isValidExtraction(fixture), false);
 });

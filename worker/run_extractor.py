@@ -59,9 +59,9 @@ def main() -> int:
 
         # Load the NLP model only after PDF validation.
 
-        from extract_concepts import extract_concepts
+        from extract_concepts import extract_knowledge
 
-        concepts = extract_concepts(
+        knowledge = extract_knowledge(
             processed_text["pages"],
             result["pages"],
         )
@@ -72,7 +72,8 @@ def main() -> int:
         result.pop("fileName", None)
 
         result["processedText"] = processed_text
-        result["concepts"] = concepts
+        result["concepts"] = knowledge["concepts"]
+        result["relationships"] = knowledge["relationships"]
 
         emit(
             {

@@ -151,6 +151,55 @@ npm run worker
 
 Uploaded files are stored privately under server/storage/documents.
 
+## Relationships (pdf-nlp-v3)
+
+Extraction results now include data.relationships.
+
+Example:
+
+```json
+{
+    "id": "relationship-1",
+    "sourceConceptId": "concept-1",
+    "targetConceptId": "concept-2",
+    "type": "uses",
+    "frequency": 2,
+    "evidence": [
+        {
+            "pageNumber": 1,
+            "startOffset": 0,
+            "endOffset": 31,
+            "quote": "A database engine uses indexes."
+        }
+    ]
+}
+```
+
+Relationships reference concept IDs within the same
+document extraction.
+
+Supported relationship types:
+
+- uses
+- requires
+- contains
+- reduces
+- produces
+- manages
+- regulates
+- defines
+- describes
+
+Each document can contain up to 30 extracted relationships.
+
+Repeated relationships are consolidated, retaining their
+frequency and up to five supporting source passages.
+
+Earlier pipeline versions do not include relationships.
+
+Relationships are rule-based extraction results, not
+independently verified facts.
+
 ## Current limitations
 
 Concept extraction uses an initial NLP pipeline.

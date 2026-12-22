@@ -19,6 +19,29 @@ def clean_text(text):
     return text.strip()
 
 
+def find_initial_heading(source_text):
+    match = re.match(
+        r"\A[ \t]*([^\r\n]+)(?:\r\n|\n|\r)" r"[ \t]*(?=(?:A|An|The)\s)",
+        source_text,
+    )
+
+    if not match:
+        return None
+
+    heading = match.group(1).strip()
+
+    if (
+        not heading
+        or not heading[0].isupper()
+        or len(heading) > 80
+        or len(heading.split()) > 8
+        or not re.fullmatch(r"[\w]+(?:[ -]+[\w]+)*", heading)
+    ):
+        return None
+
+    return match.end(1), match.end()
+
+
 def split_sentence_spans(source_text):
     sentences = []
     spans = []
@@ -49,10 +72,18 @@ def split_sentence_spans(source_text):
 
     start = 0
 
-    for boundary in re.finditer(
-        r"(?<=[.!?])\s+",
-        source_text,
-    ):
+    heading = find_initial_heading(source_text)
+
+    if heading:
+        heading_end, next_start = heading
+
+        add_sentence(0, heading_end)
+
+        start = next_start
+
+    for boundary in re.compile(
+        r"(?<=[.!?])\s+"
+    ).finditer(source_text, start):
         add_sentence(start, boundary.start())
 
         start = boundary.end()

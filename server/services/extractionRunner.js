@@ -5,7 +5,7 @@ const {
     getDocumentPath,
 } = require("../config/documentStorage");
 
-const PIPELINE_VERSION = "pdf-nlp-v2";
+const PIPELINE_VERSION = "pdf-nlp-v3";
 
 const TIMEOUT_MS = 120_000;
 const MAX_STDOUT_BYTES = 16 * 1024 * 1024;
@@ -81,6 +81,144 @@ function createWorkerEnvironment() {
     }
 
     return env;
+}
+
+function isValidRelationships(relationships, concepts, sources) {
+    if (
+        !Array.isArray(relationships) ||
+        relationships.length > 30
+    ) {
+        return false;
+    }
+
+    const allowedTypes = new Set([
+        "uses",
+        "requires",
+        "contains",
+        "reduces",
+        "produces",
+        "manages",
+        "regulates",
+        "defines",
+        "describes",
+    ]);
+
+    const conceptsById = new Map();
+    const relationshipIds = new Set();
+    const relationshipKeys = new Set();
+
+    for (const concept of concepts) {
+        if (
+            typeof concept.id !== "string" ||
+            !concept.id.trim() ||
+            conceptsById.has(concept.id)
+        ) {
+            return false;
+        }
+
+        conceptsById.set(concept.id, concept);
+    }
+
+    for (const relationship of relationships) {
+        if (
+            !relationship ||
+            typeof relationship.id !== "string" ||
+            !relationship.id.trim() ||
+            relationshipIds.has(relationship.id) ||
+            !allowedTypes.has(relationship.type) ||
+            !Number.isInteger(relationship.frequency) ||
+            relationship.frequency < 1 ||
+            !Array.isArray(relationship.evidence) ||
+            relationship.evidence.length < 1 ||
+            relationship.evidence.length > 5 ||
+            relationship.evidence.length > relationship.frequency
+        ) {
+            return false;
+        }
+
+        const sourceConcept = conceptsById.get(
+            relationship.sourceConceptId
+        );
+
+        const targetConcept = conceptsById.get(
+            relationship.targetConceptId
+        );
+
+        if (
+            !sourceConcept ||
+            !targetConcept ||
+            sourceConcept.id === targetConcept.id ||
+            relationship.frequency > sourceConcept.frequency ||
+            relationship.frequency > targetConcept.frequency
+        ) {
+            return false;
+        }
+
+        const key = JSON.stringify([
+            sourceConcept.id,
+            relationship.type,
+            targetConcept.id,
+        ]);
+
+        if (relationshipKeys.has(key)) {
+            return false;
+        }
+
+        relationshipIds.add(relationship.id);
+        relationshipKeys.add(key);
+
+        const evidenceKeys = new Set();
+
+        for (const item of relationship.evidence) {
+            if (!item || typeof item.quote !== "string") {
+                return false;
+            }
+
+            const source = sources.get(item.pageNumber);
+
+            if (
+                !source ||
+                !sourceConcept.pages.includes(item.pageNumber) ||
+                !targetConcept.pages.includes(item.pageNumber)
+            ) {
+                return false;
+            }
+
+            const { startOffset, endOffset } = item;
+
+            if (
+                !Number.isInteger(startOffset) ||
+                !Number.isInteger(endOffset) ||
+                startOffset < 0 ||
+                endOffset <= startOffset ||
+                endOffset > source.characters.length ||
+                !source.sentenceSpans.has(
+                    `${startOffset}:${endOffset}`
+                )
+            ) {
+                return false;
+            }
+
+            const evidenceKey =
+                `${item.pageNumber}:${startOffset}:${endOffset}`;
+
+            if (evidenceKeys.has(evidenceKey)) {
+                return false;
+            }
+
+            evidenceKeys.add(evidenceKey);
+
+            const originalQuote = source.characters
+                .slice(startOffset, endOffset)
+                .join("");
+
+            if (originalQuote !== item.quote) {
+                return false;
+            }
+        }
+    }
+
+    return true;
 }
 
 function isValidExtraction(data) {
@@ -254,7 +392,11 @@ function isValidExtraction(data) {
         }
     }
 
-    return true;
+    return isValidRelationships(
+        data.relationships,
+        data.concepts,
+        sources,
+    );
 }
 
 async function runExtraction(storageKey) {
@@ -426,6 +568,7 @@ async function runExtraction(storageKey) {
                 pages,
                 processedText,
                 concepts,
+                relationships,
             } = result.data;
 
             resolve({
@@ -434,6 +577,7 @@ async function runExtraction(storageKey) {
                 pages,
                 processedText,
                 concepts,
+                relationships,
             });
         });
     });

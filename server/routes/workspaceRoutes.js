@@ -1,0 +1,50 @@
+const express = require("express");
+
+const {
+    createWorkspace,
+    listWorkspaces,
+    getWorkspace,
+    updateWorkspace,
+} = require("../controllers/workspaceController");
+
+const requireAuth =
+    require("../middleware/requireAuth");
+
+const router = express.Router();
+
+
+// Every workspace endpoint requires authentication.
+
+router.use(requireAuth);
+
+
+function requireJson(req, res, next) {
+    if (!req.is("application/json")) {
+        return res.status(415).json({
+            status: "error",
+            message: "Expected application/json.",
+        });
+    }
+
+    next();
+}
+
+
+router.get("/", listWorkspaces);
+
+router.post(
+    "/",
+    requireJson,
+    createWorkspace,
+);
+
+router.get("/:id", getWorkspace);
+
+router.patch(
+    "/:id",
+    requireJson,
+    updateWorkspace,
+);
+
+
+module.exports = router;

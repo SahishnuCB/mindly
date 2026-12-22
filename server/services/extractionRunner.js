@@ -333,7 +333,9 @@ function isValidExtraction(data) {
         if (
             !concept ||
             typeof concept.name !== "string" ||
-            !concept.name.trim() ||
+            concept.name.length < 3 ||
+            concept.name.length > 200 ||
+            !(/^[a-z0-9]+(?:[ -][a-z0-9]+)*$/).test(concept.name) ||
             !Number.isInteger(concept.frequency) ||
             concept.frequency < 1 ||
             !Array.isArray(concept.pages) ||

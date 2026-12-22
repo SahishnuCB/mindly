@@ -1,5 +1,8 @@
 const pool = require("../config/database");
 
+const {
+    persistDocumentGraph,
+} = require("./workspaceGraphService");
 
 const LEASE_SECONDS = 180;
 
@@ -53,51 +56,107 @@ async function completeJob(
     pipelineVersion,
     extraction,
 ) {
-    const result = await pool.query(
-        `
-        WITH completed_job AS (
-            UPDATE document_jobs
-            SET
-                status = 'completed',
-                finished_at = clock_timestamp(),
-                lease_token = NULL,
-                lease_expires_at = NULL,
-                error_code = NULL,
-                updated_at = clock_timestamp()
-            WHERE id = $1
-                AND status = 'processing'
-                AND lease_token = $2
-                AND lease_expires_at > clock_timestamp()
-            RETURNING document_id
-        )
-        INSERT INTO document_extractions (
-            document_id,
-            pipeline_version,
-            result
-        )
-        SELECT
-            document_id,
-            $3,
-            $4::jsonb
-        FROM completed_job
-        WHERE TRUE
-        ON CONFLICT (document_id)
-        DO UPDATE SET
-            pipeline_version =
-                EXCLUDED.pipeline_version,
-            result = EXCLUDED.result,
-            extracted_at = clock_timestamp()
-        RETURNING document_id
-        `,
-        [
-            jobId,
-            leaseToken,
-            pipelineVersion,
-            JSON.stringify(extraction),
-        ],
-    );
+    const client = await pool.connect();
 
-    return result.rowCount === 1;
+    let discardClient = false;
+
+    try {
+        await client.query("BEGIN");
+
+        await client.query(
+            "SET LOCAL lock_timeout = '10s'"
+        );
+
+        await client.query(
+            "SET LOCAL statement_timeout = '30s'"
+        );
+
+        const result = await client.query(
+            `
+            WITH completed_job AS (
+                UPDATE document_jobs
+                SET
+                    status = 'completed',
+                    finished_at = clock_timestamp(),
+                    lease_token = NULL,
+                    lease_expires_at = NULL,
+                    error_code = NULL,
+                    updated_at = clock_timestamp()
+                WHERE id = $1
+                    AND status = 'processing'
+                    AND lease_token = $2
+                    AND lease_expires_at > clock_timestamp()
+                RETURNING document_id
+            ),
+            saved_extraction AS (
+                INSERT INTO document_extractions (
+                    document_id,
+                    pipeline_version,
+                    result
+                )
+                SELECT
+                    document_id,
+                    $3,
+                    $4::jsonb
+                FROM completed_job
+                WHERE TRUE
+                ON CONFLICT (document_id)
+                DO UPDATE SET
+                    pipeline_version =
+                        EXCLUDED.pipeline_version,
+                    result = EXCLUDED.result,
+                    extracted_at = clock_timestamp()
+                RETURNING document_id
+            )
+            SELECT
+                d.id AS "documentId",
+                d.workspace_id AS "workspaceId"
+            FROM saved_extraction e
+            JOIN documents d
+                ON d.id = e.document_id
+            `,
+            [
+                jobId,
+                leaseToken,
+                pipelineVersion,
+                JSON.stringify(extraction),
+            ],
+        );
+
+        if (result.rowCount !== 1) {
+            await client.query("ROLLBACK");
+
+            return false;
+        }
+
+        const {
+            workspaceId,
+            documentId,
+        } = result.rows[0];
+
+        await persistDocumentGraph(
+            client,
+            workspaceId,
+            documentId,
+            extraction,
+        );
+
+        await client.query("COMMIT");
+
+        return true;
+
+    } catch (error) {
+        try {
+            await client.query("ROLLBACK");
+        } catch {
+            discardClient = true;
+        }
+
+        throw error;
+
+    } finally {
+        client.release(discardClient);
+    }
 }
 
 

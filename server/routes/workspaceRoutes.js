@@ -10,6 +10,12 @@ const {
 } = require("../middleware/documentRateLimiter");
 
 const {
+    getGraph,
+    getConceptSources,
+    getRelationshipSources,
+} = require("../controllers/graphController");
+
+const {
     uploadDocument,
     listDocuments,
     getDocument,
@@ -86,6 +92,24 @@ router.get(
     "/:id/documents/:documentId/extraction",
     requireWorkspace,
     getDocumentExtraction,
+);
+
+router.get(
+    "/:id/graph",
+    requireWorkspace,
+    getGraph,
+);
+
+router.get(
+    "/:id/graph/concepts/:conceptId/sources",
+    requireWorkspace,
+    getConceptSources,
+);
+
+router.get(
+    "/:id/graph/relationships/:relationshipId/sources",
+    requireWorkspace,
+    getRelationshipSources,
 );
 
 module.exports = router;

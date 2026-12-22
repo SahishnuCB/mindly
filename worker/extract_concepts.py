@@ -54,7 +54,7 @@ def is_valid_concept(concept):
     if concept in GENERIC_CONCEPTS:
         return False
 
-    if len(concept) < 3:
+    if len(concept) < 3 or len(concept) > 200:
         return False
 
     words = concept.split()

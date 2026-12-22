@@ -71,6 +71,42 @@ A completed extraction returns HTTP 200 with:
 Concepts currently contain a temporary ID, normalized name,
 frequency and associated page numbers.
 
+## Source evidence (pdf-nlp-v2)
+
+Concepts extracted using pdf-nlp-v2 include up to five
+supporting source passages.
+
+Example:
+
+```json
+{
+    "name": "negative feedback",
+    "frequency": 1,
+    "pages": [2],
+    "evidence": [
+        {
+            "pageNumber": 2,
+            "startOffset": 64,
+            "endOffset": 125,
+            "quote": "Negative feedback reduces the error between input and output."
+        }
+    ]
+}
+```
+
+Offsets refer to Unicode code points within the extracted
+page text. The start offset is inclusive and the end
+offset is exclusive.
+
+JavaScript clients should use Array.from(page.text) when
+interpreting these offsets.
+
+The backend verifies each quotation against its source text
+before storing the extraction.
+
+Older pdf-nlp-v1 results do not contain evidence.
+Visual PDF-coordinate highlighting is not yet implemented.
+
 ## Error responses
 
 | Status | Meaning |

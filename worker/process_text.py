@@ -2,7 +2,6 @@ import re
 
 
 def clean_text(text):
-
     if not text:
         return ""
 
@@ -15,44 +14,83 @@ def clean_text(text):
         text,
     )
 
-    text = text.replace("\n", " ")
     text = re.sub(r"\s+", " ", text)
 
     return text.strip()
 
 
+def split_sentence_spans(source_text):
+    sentences = []
+    spans = []
+
+    def add_sentence(start, end):
+        while start < end and source_text[start].isspace():
+            start += 1
+
+        while end > start and source_text[end - 1].isspace():
+            end -= 1
+
+        if start >= end:
+            return
+
+        sentence = clean_text(source_text[start:end])
+
+        if not sentence:
+            return
+
+        sentences.append(sentence)
+
+        spans.append(
+            {
+                "startOffset": start,
+                "endOffset": end,
+            }
+        )
+
+    start = 0
+
+    for boundary in re.finditer(
+        r"(?<=[.!?])\s+",
+        source_text,
+    ):
+        add_sentence(start, boundary.start())
+
+        start = boundary.end()
+
+    add_sentence(start, len(source_text))
+
+    return sentences, spans
+
+
 def split_into_sentences(text):
+    sentences, _ = split_sentence_spans(text)
 
-    if not text:
-        return []
-
-    sentences = re.split(r"(?<=[.!?])\s+", text)
-
-    return [sentence.strip() for sentence in sentences if sentence.strip()]
+    return sentences
 
 
 def process_pages(pages):
-
     processed_pages = []
     all_sentences = []
 
     for page in pages:
-
         page_text = page.get("text", "")
-        cleaned_text = clean_text(page_text)
-        sentences = split_into_sentences(cleaned_text)
+
+        sentences, sentence_spans = split_sentence_spans(page_text)
 
         processed_page = {
-            "pageNumber": page.get("pageNumber"),
-            "text": cleaned_text,
+            "pageNumber": page["pageNumber"],
+            "text": clean_text(page_text),
             "sentenceCount": len(sentences),
             "sentences": sentences,
+            "sentenceSpans": sentence_spans,
         }
 
         processed_pages.append(processed_page)
+
         all_sentences.extend(sentences)
 
     return {
+        "offsetUnit": "unicodeCodePoint",
         "pages": processed_pages,
         "totalSentenceCount": len(all_sentences),
         "sentences": all_sentences,

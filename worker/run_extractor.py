@@ -61,7 +61,10 @@ def main() -> int:
 
         from extract_concepts import extract_concepts
 
-        concepts = extract_concepts(processed_text["pages"])
+        concepts = extract_concepts(
+            processed_text["pages"],
+            result["pages"],
+        )
 
         # The database stores the original filename.
         # Don't expose the internal storage filename.

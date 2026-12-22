@@ -5,7 +5,7 @@ const {
     getDocumentPath,
 } = require("../config/documentStorage");
 
-const PIPELINE_VERSION = "pdf-nlp-v1";
+const PIPELINE_VERSION = "pdf-nlp-v2";
 
 const TIMEOUT_MS = 120_000;
 const MAX_STDOUT_BYTES = 16 * 1024 * 1024;
@@ -84,22 +84,177 @@ function createWorkerEnvironment() {
 }
 
 function isValidExtraction(data) {
-    return (
-        data !== null &&
-        typeof data === "object" &&
-        Number.isInteger(data.pageCount) &&
-        data.pageCount >= 1 &&
-        data.pageCount <= 300 &&
-        Number.isInteger(data.totalCharacterCount) &&
-        data.totalCharacterCount >= 1 &&
-        data.totalCharacterCount <= 1_000_000 &&
-        Array.isArray(data.pages) &&
-        data.pages.length === data.pageCount &&
-        Array.isArray(data.processedText?.pages) &&
-        data.processedText.pages.length === data.pageCount &&
-        Array.isArray(data.concepts) &&
-        data.concepts.length <= 20
-    );
+    if (
+        !data ||
+        typeof data !== "object" ||
+        !Number.isInteger(data.pageCount) ||
+        data.pageCount < 1 ||
+        data.pageCount > 300 ||
+        !Number.isInteger(data.totalCharacterCount) ||
+        data.totalCharacterCount < 1 ||
+        data.totalCharacterCount > 1_000_000 ||
+        !Array.isArray(data.pages) ||
+        data.pages.length !== data.pageCount ||
+        data.processedText?.offsetUnit !== "unicodeCodePoint" ||
+        !Array.isArray(data.processedText.pages) ||
+        data.processedText.pages.length !== data.pageCount ||
+        !Array.isArray(data.concepts) ||
+        data.concepts.length > 20
+    ) {
+        return false;
+    }
+
+    const sources = new Map();
+
+    let totalCharacters = 0;
+
+    for (const [index, page] of data.pages.entries()) {
+        if (
+            !page ||
+            page.pageNumber !== index + 1 ||
+            typeof page.text !== "string"
+        ) {
+            return false;
+        }
+
+        // Python string offsets count Unicode code points.
+        const characters = Array.from(page.text);
+
+        if (
+            characters.length > 50_000 ||
+            page.characterCount !== characters.length
+        ) {
+            return false;
+        }
+
+        totalCharacters += characters.length;
+
+        sources.set(page.pageNumber, {
+            characters,
+            sentenceSpans: new Set(),
+        });
+    }
+
+    if (totalCharacters !== data.totalCharacterCount) {
+        return false;
+    }
+
+    let totalSentences = 0;
+
+    for (
+        const [index, page] of
+        data.processedText.pages.entries()
+    ) {
+        if (
+            !page ||
+            page.pageNumber !== index + 1 ||
+            !Array.isArray(page.sentences) ||
+            !Array.isArray(page.sentenceSpans) ||
+            page.sentences.length !== page.sentenceSpans.length ||
+            page.sentenceCount !== page.sentences.length
+        ) {
+            return false;
+        }
+
+        const source = sources.get(page.pageNumber);
+
+        let previousEnd = 0;
+
+        for (const span of page.sentenceSpans) {
+            if (
+                !span ||
+                !Number.isInteger(span.startOffset) ||
+                !Number.isInteger(span.endOffset) ||
+                span.startOffset < previousEnd ||
+                span.endOffset <= span.startOffset ||
+                span.endOffset > source.characters.length
+            ) {
+                return false;
+            }
+
+            source.sentenceSpans.add(
+                `${span.startOffset}:${span.endOffset}`
+            );
+
+            previousEnd = span.endOffset;
+        }
+
+        totalSentences += page.sentenceCount;
+    }
+
+    if (
+        totalSentences > 25_000 ||
+        totalSentences !== data.processedText.totalSentenceCount ||
+        !Array.isArray(data.processedText.sentences) ||
+        data.processedText.sentences.length !== totalSentences
+    ) {
+        return false;
+    }
+
+    for (const concept of data.concepts) {
+        if (
+            !concept ||
+            typeof concept.name !== "string" ||
+            !concept.name.trim() ||
+            !Number.isInteger(concept.frequency) ||
+            concept.frequency < 1 ||
+            !Array.isArray(concept.pages) ||
+            concept.pages.length < 1 ||
+            !Array.isArray(concept.evidence) ||
+            concept.evidence.length < 1 ||
+            concept.evidence.length > 5
+        ) {
+            return false;
+        }
+
+        const conceptPages = new Set(concept.pages);
+
+        for (const pageNumber of conceptPages) {
+            if (!sources.has(pageNumber)) {
+                return false;
+            }
+        }
+
+        for (const item of concept.evidence) {
+            if (!item || typeof item.quote !== "string") {
+                return false;
+            }
+
+            const source = sources.get(item.pageNumber);
+
+            if (
+                !source ||
+                !conceptPages.has(item.pageNumber)
+            ) {
+                return false;
+            }
+
+            const { startOffset, endOffset } = item;
+
+            if (
+                !Number.isInteger(startOffset) ||
+                !Number.isInteger(endOffset) ||
+                startOffset < 0 ||
+                endOffset <= startOffset ||
+                endOffset > source.characters.length ||
+                !source.sentenceSpans.has(
+                    `${startOffset}:${endOffset}`
+                )
+            ) {
+                return false;
+            }
+
+            const originalQuote = source.characters
+                .slice(startOffset, endOffset)
+                .join("");
+
+            if (originalQuote !== item.quote) {
+                return false;
+            }
+        }
+    }
+
+    return true;
 }
 
 async function runExtraction(storageKey) {
@@ -288,4 +443,5 @@ module.exports = {
     runExtraction,
     ExtractionRunnerError,
     PIPELINE_VERSION,
+    isValidExtraction,
 };

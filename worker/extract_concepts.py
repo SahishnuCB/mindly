@@ -92,26 +92,81 @@ def calculate_score(concept, frequency):
     return frequency * phrase_weight
 
 
-def extract_concepts(pages, limit=20):
+MAX_EVIDENCE_PER_CONCEPT = 5
+
+
+def record_evidence(evidence, page_number, span):
+    candidate = {
+        "pageNumber": page_number,
+        "startOffset": span["startOffset"],
+        "endOffset": span["endOffset"],
+    }
+
+    if candidate in evidence:
+        return
+
+    if len(evidence) < MAX_EVIDENCE_PER_CONCEPT:
+        evidence.append(candidate)
+        return
+
+    # Prefer evidence from different pages.
+
+    page_counts = Counter(item["pageNumber"] for item in evidence)
+
+    if page_number in page_counts:
+        return
+
+    for index in range(len(evidence) - 1, -1, -1):
+        existing_page = evidence[index]["pageNumber"]
+
+        if page_counts[existing_page] > 1:
+            evidence[index] = candidate
+            return
+
+
+def extract_concepts(pages, source_pages, limit=20):
     concept_counts = Counter()
     concept_pages = defaultdict(set)
+    concept_evidence = defaultdict(list)
+
+    source_texts = {page["pageNumber"]: page["text"] for page in source_pages}
 
     for page in pages:
         page_number = page["pageNumber"]
         sentences = page["sentences"]
+        spans = page["sentenceSpans"]
 
-        for doc in nlp.pipe(sentences, batch_size=32):
+        documents = nlp.pipe(
+            sentences,
+            batch_size=32,
+        )
+
+        for doc, span in zip(
+            documents,
+            spans,
+            strict=True,
+        ):
             for chunk in doc.noun_chunks:
                 concept = normalize_concept(chunk)
 
-                if is_valid_concept(concept):
-                    concept_counts[concept] += 1
-                    concept_pages[concept].add(page_number)
+                if not is_valid_concept(concept):
+                    continue
+
+                concept_counts[concept] += 1
+                concept_pages[concept].add(page_number)
+
+                record_evidence(
+                    concept_evidence[concept],
+                    page_number,
+                    span,
+                )
 
     ranked_concepts = sorted(
         concept_counts.items(),
-        key=lambda item: calculate_score(item[0], item[1]),
-        reverse=True,
+        key=lambda item: (
+            -calculate_score(item[0], item[1]),
+            item[0],
+        ),
     )[:limit]
 
     concepts = []
@@ -120,12 +175,37 @@ def extract_concepts(pages, limit=20):
         ranked_concepts,
         start=1,
     ):
+        evidence = []
+
+        for item in sorted(
+            concept_evidence[name],
+            key=lambda item: (
+                item["pageNumber"],
+                item["startOffset"],
+            ),
+        ):
+            source = source_texts[item["pageNumber"]]
+
+            start = item["startOffset"]
+            end = item["endOffset"]
+
+            if not 0 <= start < end <= len(source):
+                raise ValueError("Invalid source span.")
+
+            evidence.append(
+                {
+                    **item,
+                    "quote": source[start:end],
+                }
+            )
+
         concepts.append(
             {
                 "id": f"concept-{index}",
                 "name": name,
                 "frequency": frequency,
                 "pages": sorted(concept_pages[name]),
+                "evidence": evidence,
             }
         )
 

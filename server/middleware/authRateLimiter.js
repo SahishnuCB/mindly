@@ -1,6 +1,10 @@
 const { rateLimit } = require("express-rate-limit");
 const { createHash } = require("node:crypto");
-const { loginSchema } = require("../validators/authValidator");
+
+const {
+    loginSchema,
+    forgotPasswordSchema,
+} = require("../validators/authValidator");
 
 const registrationLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -62,9 +66,65 @@ const loginAccountLimiter = rateLimit({
     },
 });
 
+const forgotPasswordLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 15,
+
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+
+    message: {
+        status: "error",
+        message: "Too many recovery attempts. Please try again later.",
+    },
+});
+
+
+const forgotPasswordAccountLimiter = rateLimit({
+    windowMs: 30 * 60 * 1000,
+    limit: 3,
+
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+
+    skip: (req) =>
+        !forgotPasswordSchema.safeParse(req.body).success,
+
+    keyGenerator: (req) => {
+        const { email } =
+            forgotPasswordSchema.parse(req.body);
+
+        return createHash("sha256")
+            .update(email)
+            .digest("hex");
+    },
+
+    message: {
+        status: "error",
+        message: "Too many recovery attempts. Please try again later.",
+    },
+});
+
+
+const resetPasswordLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+
+    message: {
+        status: "error",
+        message: "Too many reset attempts. Please try again later.",
+    },
+});
+
 module.exports = {
     registrationLimiter,
     verificationLimiter,
     loginLimiter,
     loginAccountLimiter,
+    forgotPasswordLimiter,
+    forgotPasswordAccountLimiter,
+    resetPasswordLimiter,
 };

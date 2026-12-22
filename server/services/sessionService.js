@@ -6,19 +6,35 @@ const {
     isValidSessionToken,
 } = require("../utils/sessionToken");
 
-async function createSession(userId) {
+async function createSession(userId, expectedPasswordHash) {
+    if (
+        typeof expectedPasswordHash !== "string" ||
+        expectedPasswordHash.length === 0
+    ) {
+        return null;
+    }
+
     const { token, tokenHash } = generateSessionToken();
 
     const result = await pool.query(
         `
-        INSERT INTO user_sessions (token_hash, user_id)
+        WITH eligible_user AS (
+            SELECT id
+            FROM users
+            WHERE id = $2
+                AND email_verified_at IS NOT NULL
+                AND password_hash = $3
+            FOR UPDATE
+        )
+        INSERT INTO user_sessions (
+            token_hash,
+            user_id
+        )
         SELECT $1, id
-        FROM users
-        WHERE id = $2
-          AND email_verified_at IS NOT NULL
+        FROM eligible_user
         RETURNING expires_at
         `,
-        [tokenHash, userId],
+        [tokenHash, userId, expectedPasswordHash],
     );
 
     if (result.rowCount !== 1) {
@@ -47,8 +63,8 @@ async function getSessionUser(token) {
         FROM user_sessions s
         JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = $1
-          AND s.expires_at > NOW()
-          AND u.email_verified_at IS NOT NULL
+            AND s.expires_at > NOW()
+            AND u.email_verified_at IS NOT NULL
         `,
         [hashSessionToken(token)],
     );

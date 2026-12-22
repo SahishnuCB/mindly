@@ -34,8 +34,19 @@ const loginSchema = registerSchema.pick({
     password: true,
 }).strict();
 
+const forgotPasswordSchema = registerSchema.pick({
+    email: true,
+}).strict();
+
+const resetPasswordSchema = z.object({
+    token: verifyEmailSchema.shape.token,
+    password: registerSchema.shape.password,
+}).strict();
+
 module.exports = {
     registerSchema,
     verifyEmailSchema,
     loginSchema,
+    forgotPasswordSchema,
+    resetPasswordSchema,
 };

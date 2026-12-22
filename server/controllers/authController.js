@@ -1,6 +1,11 @@
 const pool = require("../config/database");
 
 const {
+    createPasswordReset,
+    resetPassword: resetAccountPassword,
+} = require("../services/passwordResetService");
+
+const {
     createSession,
     revokeSession,
 } = require("../services/sessionService");
@@ -15,6 +20,8 @@ const {
     registerSchema,
     verifyEmailSchema,
     loginSchema,
+    forgotPasswordSchema,
+    resetPasswordSchema,
 } = require("../validators/authValidator");
 
 const {
@@ -27,8 +34,11 @@ const {
     generateVerificationToken,
     hashVerificationToken,
 } = require("../utils/verificationToken");
+
 const {
     sendVerificationEmail,
+    sendPasswordResetEmail,
+    sendPasswordChangedEmail,
 } = require("../services/emailService");
 
 async function register(req, res, next) {
@@ -216,7 +226,10 @@ async function login(req, res, next) {
 
         await revokeSession(previousToken);
 
-        const session = await createSession(user.id);
+        const session = await createSession(
+            user.id,
+            user.password_hash,
+        );
 
         if (!session) {
             return rejectLogin();
@@ -268,10 +281,109 @@ async function logout(req, res, next) {
     }
 }
 
+function forgotPassword(req, res) {
+    res.set("Cache-Control", "no-store");
+
+    const validation =
+        forgotPasswordSchema.safeParse(req.body);
+
+    if (!validation.success) {
+        return res.status(400).json({
+            status: "error",
+            message: "Invalid recovery details.",
+        });
+    }
+
+    const { email } = validation.data;
+
+    // Return the same response regardless of account
+    // existence, before performing email delivery.
+
+    res.status(202).json({
+        status: "success",
+        message: "If an eligible account exists, password reset instructions will be sent.",
+    });
+
+    setImmediate(async () => {
+        try {
+            const reset = await createPasswordReset(email);
+
+            if (reset) {
+                await sendPasswordResetEmail(
+                    reset.email,
+                    reset.token,
+                );
+            }
+        } catch {
+            console.error(
+                "Password recovery delivery failed."
+            );
+        }
+    });
+}
+
+
+async function resetPassword(req, res, next) {
+    res.set("Cache-Control", "no-store");
+
+    const validation =
+        resetPasswordSchema.safeParse(req.body);
+
+    if (!validation.success) {
+        return res.status(400).json({
+            status: "error",
+            message: "Invalid password reset details.",
+        });
+    }
+
+    const { token, password } = validation.data;
+
+    try {
+        const result = await resetAccountPassword(
+            token,
+            password,
+        );
+
+        if (!result) {
+            return res.status(400).json({
+                status: "error",
+                message: "Invalid or expired password reset link.",
+            });
+        }
+
+        clearSessionCookie(res);
+
+        res.status(200).json({
+            status: "success",
+            message: "Password reset successfully. Please log in again.",
+        });
+
+        // Password reset has already committed.
+        // Notification failure must not undo it.
+
+        setImmediate(async () => {
+            try {
+                await sendPasswordChangedEmail(
+                    result.email,
+                );
+            } catch {
+                console.error(
+                    "Password change notification failed."
+                );
+            }
+        });
+
+    } catch (error) {
+        return next(error);
+    }
+}
+
 module.exports = {
     register,
     verifyEmail,
     login,
     getCurrentUser,
     logout,
+    forgotPassword,
+    resetPassword,
 };

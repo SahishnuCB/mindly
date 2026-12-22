@@ -58,6 +58,68 @@ async function sendVerificationEmail(email, token) {
     });
 }
 
+async function sendPasswordResetEmail(email, token) {
+    const resetUrl = new URL(
+        "/reset-password",
+        frontendOrigin.origin
+    );
+
+    resetUrl.hash = new URLSearchParams({
+        token,
+    }).toString();
+
+    await transporter.sendMail({
+        from: {
+            name: "Mindly",
+            address: process.env.MAIL_FROM,
+        },
+
+        to: email,
+
+        subject: "Reset your Mindly password",
+
+        text: [
+            "We received a request to reset your Mindly password.",
+            "",
+            "Reset your password using the link below:",
+            "",
+            resetUrl.toString(),
+            "",
+            "This link expires in 30 minutes.",
+            "",
+            "If you did not request a password reset, ignore this email.",
+            "Your password will remain unchanged.",
+            "",
+            "The Mindly Team",
+        ].join("\n"),
+    });
+}
+
+async function sendPasswordChangedEmail(email) {
+    await transporter.sendMail({
+        from: {
+            name: "Mindly",
+            address: process.env.MAIL_FROM,
+        },
+
+        to: email,
+
+        subject: "Your Mindly password has been changed",
+
+        text: [
+            "Your Mindly password was successfully changed.",
+            "",
+            "All existing sessions have been signed out.",
+            "",
+            "If you did not make this change, reset your password immediately.",
+            "",
+            "The Mindly Team",
+        ].join("\n"),
+    });
+}
+
 module.exports = {
     sendVerificationEmail,
+    sendPasswordResetEmail,
+    sendPasswordChangedEmail,
 };

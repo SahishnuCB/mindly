@@ -1,46 +1,79 @@
 const multer = require("multer");
-const path = require("path");
-const fs = require("fs");
+const path = require("node:path");
+const { randomUUID } = require("node:crypto");
 
-const uploadDirectory = path.join(__dirname, "..", "uploads");
+const {
+    documentStorageDirectory,
+} = require("./documentStorage");
 
-if (!fs.existsSync(uploadDirectory)) {
-    fs.mkdirSync(uploadDirectory, { recursive: true });
-}
+
+const MAX_PDF_SIZE = 10 * 1024 * 1024;
+
 
 const storage = multer.diskStorage({
     destination(req, file, callback) {
-        callback(null, uploadDirectory);
+        callback(null, documentStorageDirectory);
     },
 
     filename(req, file, callback) {
-        const safeOriginalName = file.originalname
-        .replace(/[^a-zA-Z0-9._-]/g, "_");
-
-        const uniqueName = `${Date.now()}-${safeOriginalName}`;
-
-        callback(null, uniqueName);
+        callback(
+            null,
+            `${randomUUID()}.pdf`,
+        );
     },
 });
+
 
 function fileFilter(req, file, callback) {
-    const extension = path.extname(file.originalname).toLowerCase();
-    const isPdfMimeType = file.mimetype === "application/pdf";
+    const originalName = file.originalname.trim();
 
-    if (extension === ".pdf" && isPdfMimeType) {
-        callback(null, true);
-        return;
+    const extension = path.extname(
+        originalName
+    ).toLowerCase();
+
+    const isPdfMimeType =
+        file.mimetype === "application/pdf";
+
+    if (
+        originalName.length === 0 ||
+        originalName.length > 255 ||
+        /[\u0000-\u001f\u007f]/.test(originalName)
+    ) {
+        const error = new Error(
+            "Invalid document filename."
+        );
+
+        error.status = 400;
+
+        return callback(error);
     }
 
-    callback(new Error("Only PDF files are allowed."));
+    if (
+        extension !== ".pdf" ||
+        !isPdfMimeType
+    ) {
+        return callback(
+            new Error("Only PDF files are allowed.")
+        );
+    }
+
+    return callback(null, true);
 }
 
-    const upload = multer({
+
+const upload = multer({
     storage,
     fileFilter,
+
     limits: {
-        fileSize: 10 * 1024 * 1024,
+        fileSize: MAX_PDF_SIZE,
+        files: 1,
+        fields: 0,
+        parts: 2,
+        fieldNameSize: 64,
+        headerPairs: 64,
     },
 });
+
 
 module.exports = upload;

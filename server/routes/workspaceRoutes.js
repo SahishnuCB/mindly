@@ -1,5 +1,20 @@
 const express = require("express");
 
+const upload = require("../config/multer");
+
+const requireWorkspace =
+    require("../middleware/requireWorkspace");
+
+const {
+    documentUploadLimiter,
+} = require("../middleware/documentRateLimiter");
+
+const {
+    uploadDocument,
+    listDocuments,
+    getDocument,
+} = require("../controllers/documentController");
+
 const {
     createWorkspace,
     listWorkspaces,
@@ -46,5 +61,24 @@ router.patch(
     updateWorkspace,
 );
 
+router.post(
+    "/:id/documents",
+    documentUploadLimiter,
+    requireWorkspace,
+    upload.single("pdf"),
+    uploadDocument,
+);
+
+router.get(
+    "/:id/documents",
+    requireWorkspace,
+    listDocuments,
+);
+
+router.get(
+    "/:id/documents/:documentId",
+    requireWorkspace,
+    getDocument,
+);
 
 module.exports = router;

@@ -5,7 +5,6 @@ const cookieParser = require("cookie-parser");
 const { frontendOrigin } = require("./config/frontend");
 
 const healthRoutes = require("./routes/healthRoutes");
-const uploadRoutes = require("./routes/uploadRoutes");
 const authRoutes = require("./routes/authRoutes");
 const workspaceRoutes = require("./routes/workspaceRoutes");
 const notFound = require("./middleware/notFound");
@@ -33,7 +32,6 @@ app.get("/", (req, res) => {
 });
 
 app.use("/api/health", healthRoutes);
-app.use("/api/upload", uploadRoutes);
 app.use("/api/auth", requireTrustedOrigin, authRoutes);
 app.use(
     "/api/workspaces",

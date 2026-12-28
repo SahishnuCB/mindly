@@ -1,28 +1,211 @@
-import "../App.css";
+import { useEffect, useState } from "react";
+import { request } from "../services/api";
 
-function Graph() {
+export default function Graph({ path, version }) {
+  const [graph, setGraph] = useState(null);
+  const [error, report] = useState("");
+  useEffect(() => {
+    let live = true;
+    report("");
+    request(path + "/graph")
+      .then((result) => {
+        if (live) setGraph(result.graph);
+      })
+      .catch((e) => {
+        if (live) report(e.message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [path, version]);
   return (
-    <div className="graph-page">
-
-      {/* Aurora Glow */}
-      <div className="aurora aurora1"></div>
-      <div className="aurora aurora2"></div>
-      <div className="aurora aurora3"></div>
-
-      {/* Stardust */}
-      <div className="stars"></div>
-    <div className="soft-glow glow1"></div>
-    <div className="soft-glow glow2"></div>
-    <div className="soft-glow glow3"></div>
-    <div className="soft-glow glow4"></div>
-      {/* Graph Area */}
-      <div className="graph-canvas">
-        
-    
-      </div>
-
-    </div>
+    <section className="panel">
+      <h2>Concept graph</h2>
+      {error ? (
+        <p role="alert">{error} Use Refresh to retry.</p>
+      ) : !graph ? (
+        <p>Loading graph…</p>
+      ) : graph.nodes.length ? (
+        <Explorer graph={graph} path={path + "/graph"} />
+      ) : (
+        <div className="empty">
+          <b>No concepts yet</b>
+          <p>
+            Upload a PDF with selectable English text. Connections will appear
+            here after processing.
+          </p>
+        </div>
+      )}
+    </section>
   );
 }
 
-export default Graph;
+function Explorer({ graph: { nodes, edges }, path }) {
+  const [query, search] = useState("");
+  const [id, select] = useState(nodes[0].id);
+  const [relation, inspect] = useState(null);
+  const [page, move] = useState(0);
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const focus = byId.get(id) || nodes[0];
+  const matches = nodes.filter((n) =>
+    n.name.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const links = edges.filter((e) =>
+    [e.sourceConceptId, e.targetConceptId].includes(focus.id),
+  );
+  function open(node) {
+    select(node.id);
+    inspect(null);
+    search("");
+    move(0);
+  }
+  const selected = links.find((e) => e.id === relation);
+  const url =
+    path +
+    (selected ? "/relationships/" + selected.id : "/concepts/" + focus.id) +
+    "/sources";
+  return (
+    <>
+      <p>
+        {nodes.length} concepts · {edges.length} relationships
+      </p>
+      <div className="bar">
+        <input
+          type="search"
+          aria-label="Find concept"
+          placeholder="Find a concept"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+        <select
+          aria-label="Explore concept"
+          value={query ? "" : focus.id}
+          onChange={(e) => open(byId.get(e.target.value))}
+        >
+          {query && (
+            <option value="" disabled>
+              {matches.length} matches
+            </option>
+          )}
+          {matches.map((n) => (
+            <option key={n.id} value={n.id}>
+              {n.name} ({n.frequency})
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="map">
+        <button
+          className="hub"
+          aria-pressed={!selected}
+          onClick={() => inspect(null)}
+        >
+          {focus.name}
+          <span>{focus.frequency} mentions</span>
+        </button>
+        <div>
+          {links.length === 0 && (
+            <p>No relationships found for this concept.</p>
+          )}
+          {links.slice(page, page + 6).map((edge) => {
+            const outgoing = edge.sourceConceptId === focus.id;
+            const other = byId.get(
+              outgoing ? edge.targetConceptId : edge.sourceConceptId,
+            );
+            return (
+              <div key={edge.id} className="branch">
+                <button
+                  aria-pressed={selected?.id === edge.id}
+                  onClick={() => inspect(edge.id)}
+                >
+                  {outgoing ? "→ " : "← "}
+                  {edge.type.replaceAll("_", " ")}
+                  {outgoing ? " →" : " ←"}
+                </button>
+                <button onClick={() => open(other)}>{other.name}</button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      {links.length > 6 && (
+        <div className="row">
+          <button disabled={!page} onClick={() => move(page - 6)}>
+            Previous links
+          </button>
+          <button
+            disabled={page + 6 >= links.length}
+            onClick={() => move(page + 6)}
+          >
+            More links
+          </button>
+        </div>
+      )}
+      <p>
+        Select a concept to explore it or an arrow to read its sources. Check
+        inferred links against the text.
+      </p>
+      <h2>
+        Sources ·{" "}
+        {selected
+          ? [
+              byId.get(selected.sourceConceptId).name,
+              selected.type.replaceAll("_", " "),
+              byId.get(selected.targetConceptId).name,
+            ].join(" ")
+          : focus.name}
+      </h2>
+      <Evidence key={url} url={url} />
+    </>
+  );
+}
+
+function Evidence({ url }) {
+  const [offset, move] = useState(0);
+  const [data, set] = useState(null);
+  const [error, report] = useState("");
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let live = true;
+    set(null);
+    report("");
+    request(url + "?limit=5&offset=" + offset)
+      .then((result) => {
+        if (live) set(result);
+      })
+      .catch((e) => {
+        if (live) report(e.message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [url, offset, attempt]);
+  if (error)
+    return (
+      <p role="alert">
+        {error} <button onClick={() => retry(attempt + 1)}>Retry</button>
+      </p>
+    );
+  if (!data) return <p>Loading evidence…</p>;
+  return (
+    <>
+      {data.sources.map((s) => (
+        <article key={s.documentId}>
+          <b>{s.originalName}</b> · Pages {s.pages.join(", ")}
+          {s.evidence.map((item) => (
+            <blockquote key={item.pageNumber + "-" + item.startOffset}>
+              {item.quote}
+              <span>Page {item.pageNumber}</span>
+            </blockquote>
+          ))}
+        </article>
+      ))}
+      {offset > 0 && (
+        <button onClick={() => move(offset - 5)}>Previous sources</button>
+      )}
+      {data.pagination.hasMore && (
+        <button onClick={() => move(offset + 5)}>More sources</button>
+      )}
+    </>
+  );
+}

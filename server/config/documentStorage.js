@@ -2,7 +2,11 @@ const path = require("node:path");
 const fs = require("node:fs");
 const fsPromises = require("node:fs/promises");
 
-const documentStorageDirectory = path.resolve(
+const configuredDirectory = process.env.DOCUMENT_STORAGE_DIR;
+if (configuredDirectory && !path.isAbsolute(configuredDirectory)) {
+    throw new Error("DOCUMENT_STORAGE_DIR must be absolute.");
+}
+const documentStorageDirectory = configuredDirectory || path.resolve(
     __dirname,
     "..",
     "storage",

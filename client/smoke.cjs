@@ -9,6 +9,11 @@ async function smoke() {
   assert.equal(process.env.MINDLY_RUN_LOCAL_DB_TESTS, "1");
   assert.notEqual(process.env.NODE_ENV, "production");
   assert.ok(["localhost", "127.0.0.1"].includes(process.env.PGHOST));
+  const fs = require("node:fs/promises");
+  const directory = await fs.mkdtemp(
+    path.join(require("node:os").tmpdir(), "mindly-smoke-"),
+  );
+  process.env.DOCUMENT_STORAGE_DIR = directory;
   const express = require("../server/node_modules/express");
   const host = express();
   const listener = host.listen(0, "127.0.0.1");
@@ -30,7 +35,7 @@ async function smoke() {
       (await pool.query("SELECT current_schema() AS name")).rows[0].name,
       schema,
     );
-    const fs = require("node:fs/promises");
+
     const dir = path.resolve(__dirname, "../server/migrations");
     for (const file of (await fs.readdir(dir))
       .filter((name) => name.endsWith(".sql"))
@@ -122,6 +127,14 @@ async function smoke() {
     await page.getByLabel("Find concept").fill("feedback");
     await page.getByLabel("Explore concept").selectOption({ index: 1 });
     await expect(page.locator(".hub")).toContainText("feedback");
+    if (process.env.MINDLY_RESTORE_DRILL === "1") {
+      assert.match(process.env.PGDATABASE, /^[a-zA-Z0-9_-]+$/);
+      const stopped = once(worker, "exit");
+      worker.kill();
+      await stopped;
+      worker = null;
+      await require("./restore.cjs")(pool, schema, directory);
+    }
     await page.reload();
     await button("Summary").waitFor();
     await page.getByPlaceholder("Workspace name").fill("Systems");
@@ -155,6 +168,7 @@ async function smoke() {
       }
     } finally {
       await pool.end();
+      await fs.rmdir(directory);
     }
   }
 }

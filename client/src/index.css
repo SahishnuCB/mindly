@@ -1,47 +1,13 @@
-:root {
-  font-family: "Poppins", sans-serif;
-  color: #e8e8f2;
-  background: #07070f;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html {
-  min-width: 320px;
-  min-height: 100%;
-  background: #07070f;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-  background: #07070f;
-}
-
-button,
-input {
-  font: inherit;
-}
-
-button {
-  border: none;
-}
-
-img,
-svg {
-  display: block;
-}
-
-#root {
-  width: 100%;
-  min-height: 100vh;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6fb;color:#20263e;font:16px/1.5 system-ui,sans-serif}
+button,input,select{font:inherit;border:1px solid #dce0ee;border-radius:10px;padding:.65rem .9rem;background:white;color:inherit;max-width:100%}
+button,select{cursor:pointer}
+button{font-weight:600;font-size:.9rem;color:#5441be}
+button:hover:not(:disabled){background:#edeaff;color:#322094}
+:disabled{opacity:.55;cursor:default}
+:focus-visible,.drop:focus-within{outline:3px solid #9281ff}
+p,span{color:#596481}
+span{display:block;font-size:.85rem}
+h2{margin:0;font-size:1.2rem}
+[role=alert]{color:#a82b40;text-align:center}
+article,.panel,button{overflow-wrap:anywhere}

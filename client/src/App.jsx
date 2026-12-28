@@ -1,263 +1,80 @@
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { FiShare2 } from "react-icons/fi";
+import { request } from "./services/api";
+import Workspace from "./Workspace";
 import "./App.css";
-import Network from "./components/Network";
-import { FaArrowUpFromBracket } from "react-icons/fa6";
-import { uploadPdf } from "./services/api";
-import Graph from "./components/graph";
 
-function App() {
-  const fileInputRef = useRef(null);
+const titles = {
+  login:"Sign in", register:"Create account", "forgot-password":"Send reset link",
+  "verify-email":"Verify email", "reset-password":"Reset password",
+};
+const linkMode = ["/verify-email","/reset-password"].includes(location.pathname);
+let token = new URLSearchParams(location.hash.slice(1)).get("token");
+const initialMode = linkMode ? location.pathname.slice(1) : "login";
+if (linkMode) history.replaceState(null, "", "/");
 
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [message, setMessage] = useState("");
-  const [isUploading, setIsUploading] = useState(false);
-  const [extraction, setExtraction] = useState(null);
-
-  function validateFile(file) {
-    if (!file) {
-      return false;
-    }
-
-    if (file.type !== "application/pdf") {
-      setMessage("Please select a PDF file.");
-      return false;
-    }
-
-    const maximumSize = 10 * 1024 * 1024;
-
-    if (file.size > maximumSize) {
-      setMessage("The PDF must be smaller than 10 MB.");
-      return false;
-    }
-
-    return true;
-  }
-
-  function selectFile(file) {
-    if (!validateFile(file)) {
-      return;
-    }
-
-    setSelectedFile(file);
-    setExtraction(null);
-    setMessage("");
-  }
-
-  function handleFileChange(event) {
-    const file = event.target.files?.[0];
-
-    selectFile(file);
-
-    event.target.value = "";
-  }
-
-  function handleUploadBoxClick() {
-    if (isUploading) {
-      return;
-    }
-
-    fileInputRef.current?.click();
-  }
-
-  function handleDragOver(event) {
+function Account({onLogin}) {
+  const [mode, setMode] = useState(initialMode);
+  const [message, report] = useState("");
+  const [busy, wait] = useState(false);
+  const linked = ["verify-email","reset-password"].includes(mode);
+  async function submit(event) {
     event.preventDefault();
-  }
-
-  function handleDrop(event) {
-    event.preventDefault();
-
-    if (isUploading) {
-      return;
-    }
-
-    const file = event.dataTransfer.files?.[0];
-
-    selectFile(file);
-  }
-
-  function handleUploadBoxKeyDown(event) {
-    if (isUploading) {
-      return;
-    }
-
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      fileInputRef.current?.click();
-    }
-  }
-
-  async function handleUpload() {
-    if (!selectedFile) {
-      setMessage("Please choose a PDF first.");
-      return;
-    }
-
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    if (linked) fields.token = token;
+    wait(true);
+    report("");
     try {
-      setIsUploading(true);
-      setExtraction(null);
-      setMessage("Uploading and processing PDF...");
-
-      const result = await uploadPdf(selectedFile);
-
-      if (!result.extraction) {
-        throw new Error("The server did not return extraction data.");
-      }
-
-      setExtraction(result.extraction);
-
-      setMessage(
-        result.message ||
-          "PDF uploaded and processed successfully.",
-      );
-
-      console.log("Uploaded document:", result.document);
-      console.log(
-        "Processed text:",
-        result.extraction.processedText,
-      );
-      console.log(
-        "Extracted concepts:",
-        result.extraction.concepts,
-      );
-    } catch (error) {
-      setExtraction(null);
-
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "Something went wrong while uploading the PDF.",
-      );
-    } finally {
-      setIsUploading(false);
-    }
+      const result = await request("/auth/" + mode, fields);
+      if (result.user) return onLogin(result.user);
+      token = null;
+      setMode("login");
+      report(result.message);
+    } catch (error) { report(error.message); }
+    finally { wait(false); }
   }
-
-
-
-  const concepts = extraction?.concepts ?? [];
-
-  return (
-    <div className="screen">
-      <Network />
-
-      <main className="content">
-        <h1>
-          Turn any PDF into a
-          <span> concept graph</span>
-        </h1>
-
-        <p className="subtitle">
-          Turn textbooks, notes, and research papers into connected concepts
-          for faster learning.
-        </p>
-
-        <div
-          className={`upload-box ${
-            selectedFile ? "file-selected" : ""
-          } ${isUploading ? "uploading" : ""}`}
-          onClick={handleUploadBoxClick}
-          onKeyDown={handleUploadBoxKeyDown}
-          onDragOver={handleDragOver}
-          onDrop={handleDrop}
-          role="button"
-          tabIndex={0}
-          aria-label="Choose a PDF file"
-          aria-disabled={isUploading}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/pdf"
-            onChange={handleFileChange}
-            disabled={isUploading}
-            hidden
-          />
-
-          <div className="upload-icon">
-            <FaArrowUpFromBracket />
-          </div>
-
-          {selectedFile ? (
-            <>
-              <h2>{selectedFile.name}</h2>
-
-              <p>
-                {(selectedFile.size / 1024 / 1024).toFixed(2)} MB · Click to
-                choose another PDF
-              </p>
-            </>
-          ) : (
-            <>
-              <h2>Drop a PDF or click to browse</h2>
-              <p>Supports .pdf files up to 10 MB</p>
-            </>
-          )}
-        </div>
-
-        <button
-          className="upload-button"
-          type="button"
-          onClick={handleUpload}
-          disabled={!selectedFile || isUploading}
-        >
-          {isUploading
-            ? "Creating Concept Graph..."
-            : "Create Concept Graph"}
-        </button>
-
-        <p
-          className="upload-message"
-          role="status"
-          aria-live="polite"
-        >
-          {message}
-        </p>
-
-        {extraction && (
-          <section className="extraction-summary">
-            <h2>Extraction Summary</h2>
-
-            <p>Pages extracted: {extraction.pageCount}</p>
-
-            <p>
-              Characters extracted:{" "}
-              {extraction.totalCharacterCount.toLocaleString()}
-            </p>
-
-            <p>
-              Sentences extracted:{" "}
-              {extraction.processedText?.totalSentenceCount ?? 0}
-            </p>
-
-            <div className="concepts-preview">
-              <h3>Top Concepts</h3>
-
-              {concepts.length > 0 ? (
-                <div className="concept-list">
-                  {concepts.slice(0, 10).map((concept) => (
-                    <div
-                      className="concept-item"
-                      key={concept.id}
-                    >
-                      <span className="concept-name">
-                        {concept.name}
-                      </span>
-
-                      <span className="concept-frequency">
-                        {concept.frequency}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p>No concepts were found in this PDF.</p>
-              )}
-            </div>
-          </section>
-        )}
-      </main>
-    </div>
-  );
+  return <main className="welcome">
+    <section><small>YOUR RESEARCH LIBRARY</small>
+      <h1>Turn PDFs into<br/><em>concept graphs.</em></h1>
+      <p>Explore connections across papers and trace each idea back to the page.</p>
+    </section>
+    <form className="panel" onSubmit={submit}>
+      <h2>{titles[mode]}</h2>
+      <fieldset disabled={busy} key={mode}>
+        {mode==="register" && <label>Name<input required name="name" maxLength={120}/></label>}
+        {!linked && <label>Email<input required type="email" name="email" maxLength={254}/></label>}
+        {mode!=="forgot-password" && <label>{mode==="verify-email"?"Repeat your registration password":mode==="reset-password"?"New password":"Password"}
+          <input required type="password" name="password" autoComplete={["reset-password","register"].includes(mode)?"new-password":"current-password"} />
+          <span>15–128 characters</span></label>}
+        <button className="primary">{busy?"Please wait…":titles[mode]}</button>
+        {mode==="login"?<><button type="button" onClick={()=>{setMode("register");report("")}}>Create account</button>
+          <button type="button" onClick={()=>{setMode("forgot-password");report("")}}>Forgot password?</button></>:
+          <button type="button" onClick={()=>{setMode("login");report("");token=null}}>Back to sign in</button>}
+      </fieldset>
+      <p role="status">{message}</p>
+    </form>
+  </main>;
 }
 
-export default App;
+export default function App() {
+  const [user, setUser] = useState(undefined);
+  const [error, report] = useState("");
+  useEffect(()=>{
+    let live = true;
+    function expire(){setUser(null);report("Session expired. Sign in again.")}
+    window.addEventListener("sessionexpired",expire);
+    if (linkMode) setUser(null);
+    else request("/auth/me").then(data=>{if(live)setUser(data.user)})
+      .catch(e=>{if(live){setUser(null);if(e.status!==401)report(e.message)}});
+    return ()=>{live=false;window.removeEventListener("sessionexpired",expire)};
+  },[]);
+  async function logout(){
+    try { await request("/auth/logout",{}); location.replace("/"); }
+    catch(e){report(e.message)}
+  }
+  return <>
+    <header><strong><FiShare2/> Mindly</strong>{user && <button onClick={logout}>Sign out</button>}</header>
+    {error && <p role="alert">{error}</p>}
+    {user===undefined?<p>Opening library…</p>:user?<Workspace/>:<Account onLogin={value=>{report("");setUser(value)}}/>}
+  </>;
+}

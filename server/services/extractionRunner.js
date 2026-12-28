@@ -586,6 +586,7 @@ async function runExtraction(storageKey) {
 }
 
 module.exports = {
+    createWorkerEnvironment,
     runExtraction,
     ExtractionRunnerError,
     PIPELINE_VERSION,

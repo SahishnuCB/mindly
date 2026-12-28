@@ -1,3 +1,4 @@
+require("./config/production").validateProduction(process.env);
 const express = require("express");
 const cors = require("cors");
 
@@ -31,9 +32,22 @@ app.use(
 app.use(express.json({ limit: "16kb" }));
 app.use(cookieParser());
 
-app.get("/", (req, res) => {
-    res.send("Mindly backend is running");
-});
+if (process.env.SERVE_CLIENT === "true") {
+    const path = require("node:path");
+    const dist = path.resolve(__dirname, "../client/dist");
+    const index = path.join(dist, "index.html");
+    require("node:fs").accessSync(index);
+    app.get(["/", "/verify-email", "/reset-password"], (_req, res) => {
+        res.set("Cache-Control", "no-cache");
+        res.sendFile(index);
+    });
+    app.use("/assets", express.static(path.join(dist, "assets"), {
+        immutable: true, maxAge: "1y", index: false,
+    }));
+    app.get("/favicon.svg", (_req, res) => res.sendFile(path.join(dist, "favicon.svg")));
+} else {
+    app.get("/", (_req, res) => res.send("Mindly backend is running"));
+}
 
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", requireTrustedOrigin, authRoutes);

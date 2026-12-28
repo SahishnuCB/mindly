@@ -13,7 +13,11 @@ const documentStorageDirectory = configuredDirectory || path.resolve(
     "documents",
 );
 
-fs.mkdirSync(documentStorageDirectory, {
+if (process.env.NODE_ENV === "production" && (!configuredDirectory ||
+    !fs.statSync(configuredDirectory, { throwIfNoEntry: false })?.isDirectory())) {
+    throw new Error("Production requires a mounted document directory.");
+}
+if (!configuredDirectory) fs.mkdirSync(documentStorageDirectory, {
     recursive: true,
     mode: 0o700,
 });

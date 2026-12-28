@@ -60,13 +60,13 @@ Remove-Item Env:MINDLY_RUN_LOCAL_DB_TESTS
 Pop-Location
 ```
 
-Use a nonproduction local test database. Server integration tests insert and clean up fixtures. The browser test requires permission to create a disposable PostgreSQL schema and installed Microsoft Edge or BROWSER_CHANNEL=chrome with Chrome installed. It runs migrations, captures mail in memory, starts its own API and worker, generates a PDF, checks evidence and removes test data. No external mail delivery is tested.
+Use a nonproduction local test database. Server integration tests insert and clean up fixtures. The browser test requires permission to create a disposable PostgreSQL schema and installed Microsoft Edge or BROWSER_CHANNEL=chrome with Chrome installed. It runs migrations and preflight, starts a temporary HTTPS API, authenticated TLS SMTP receiver and worker, generates a PDF, checks evidence and removes test data. The isolated test process switches to production mode after checking the local database guard. The browser accepts the ephemeral test certificate and blocks off-origin page requests. No external mail delivery is tested.
 
 ## Deployment checklist
 
-- Serve client/dist over HTTPS with SPA fallback for /verify-email and /reset-password. Proxy /api to Express before the fallback. Production builds default to same-origin /api.
+- For a single origin, build the client and set SERVE_CLIENT=true on the API to serve the build and account links. Alternatively serve client/dist separately with SPA fallback for /verify-email and /reset-password and proxy /api to Express before the fallback. Production builds default to same-origin /api.
 - Set NODE_ENV=production, an HTTPS FRONTEND_ORIGIN, authenticated SMTP and private PostgreSQL settings. Verify real email delivery and cookie behavior in staging.
-- Supervise the API and worker separately. Mount the same persistent server/storage/documents directory privately for both. Back up files and database together and test restoration.
+- Supervise the API and worker separately. Set DOCUMENT_STORAGE_DIR to an existing absolute private directory on the same persistent volume for both. Back up files and database together and test restoration.
 - Monitor queue age, disk space and extraction failures. Current rate limits are process-local and email delivery has no durable retry queue. Plan shared limits before scaling horizontally and define retention and orphan cleanup before accepting external uploads.
 
-See [authentication](docs/auth-api.md), [workspaces](docs/workspace-api.md), [documents](docs/document-api.md), [graphs](docs/graph-api.md), [roadmap](ROADMAP.md) and [progress](PROGRESS.md).
+See the [production runbook](docs/operations.md) for preflight, proxy configuration, monitoring, expiry, restore and rollback. See [authentication](docs/auth-api.md), [workspaces](docs/workspace-api.md), [documents](docs/document-api.md), [graphs](docs/graph-api.md), [roadmap](ROADMAP.md) and [progress](PROGRESS.md).

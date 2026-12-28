@@ -16,16 +16,37 @@ async function smoke() {
   process.env.DOCUMENT_STORAGE_DIR = directory;
   const express = require("../server/node_modules/express");
   const host = express();
-  const listener = host.listen(0, "127.0.0.1");
+  const cert = await require("selfsigned").generate(
+    [{ name: "commonName", value: "localhost" }],
+    {
+      algorithm: "sha256",
+      extensions: [
+        {
+          name: "subjectAltName",
+          altNames: [
+            { type: 2, value: "localhost" },
+            { type: 7, ip: "127.0.0.1" },
+          ],
+        },
+      ],
+    },
+  );
+  const tls = { cert: cert.cert, key: cert.private };
+  const listener = require("node:https")
+    .createServer(tls, host)
+    .listen(0, "127.0.0.1");
+  process.env.NODE_ENV = "production";
+  process.env.SERVE_CLIENT = "true";
   await once(listener, "listening");
-  const origin = "http://127.0.0.1:" + listener.address().port;
+  const origin = "https://127.0.0.1:" + listener.address().port;
   process.env.FRONTEND_ORIGIN = origin;
   const schema = "smoke_" + randomUUID().replaceAll("-", "");
   process.env.PGOPTIONS = "-c search_path=" + schema;
   const pool = require("../server/config/database");
   const email = randomUUID() + "@example.test";
   let password = randomUUID();
-  let browser,
+  let mail,
+    browser,
     worker,
     created = false;
   try {
@@ -42,35 +63,43 @@ async function smoke() {
       .sort()) {
       await pool.query(await fs.readFile(path.join(dir, file), "utf8"));
     }
-    let link;
-    require("../server/config/mailer").sendMail = async (mail) => {
-      assert.equal(mail.to, email);
-      link = mail.text.split("\n").find((line) => line.startsWith(origin));
-    };
+    mail = await require("./localMail.cjs")(tls, email, origin);
     await require("../server/utils/password").initializePasswordVerification();
-    const dist = path.join(__dirname, "dist");
-    host.use(express.static(dist));
-    host.get(["/verify-email", "/reset-password"], (_, res) =>
-      res.sendFile(path.join(dist, "index.html")),
-    );
+    execFileSync(process.execPath, ["scripts/preflight.js"], {
+      cwd: path.resolve(__dirname, "../server"),
+      windowsHide: true,
+      stdio: "inherit",
+    });
     host.use(require("../server/app"));
     browser = await chromium.launch({
       channel: process.env.BROWSER_CHANNEL || "msedge",
     });
-    const page = await browser.newPage();
+    const page = await browser.newPage({ ignoreHTTPSErrors: true });
+    await page.route("**/*", (route) =>
+      route
+        .request()
+        .url()
+        .startsWith(origin + "/")
+        ? route.continue()
+        : route.abort(),
+    );
+    const health = await page.request.get(origin + "/api/health/ready");
+    assert.equal(health.status(), 200);
+    assert.ok(health.headers()["strict-transport-security"]);
     page.setDefaultTimeout(10000);
     const button = (name) => page.getByRole("button", { name, exact: true });
     const fill = async () => {
       await page.getByLabel("Email", { exact: true }).fill(email);
       await page.locator("[name=password]").fill(password);
     };
-    await page.goto(origin);
+    const home = await page.goto(origin);
+    assert.match(home.headers()["content-security-policy"], /frame-ancestors/);
     await button("Create account").click();
     await page.getByLabel("Name").fill("Reader");
     await fill();
     await button("Create account").click();
     await page.getByText(/Registration request received/).waitFor();
-    await page.goto(link);
+    await page.goto(mail.messages.at(-1));
     await page.locator("[name=password]").fill(password);
     assert.equal(page.url(), origin + "/");
     await button("Verify email").click();
@@ -78,8 +107,10 @@ async function smoke() {
     await button("Forgot password?").click();
     await page.getByLabel("Email", { exact: true }).fill(email);
     await button("Send reset link").click();
-    await expect.poll(() => link?.includes("/reset-password")).toBe(true);
-    await page.goto(link);
+    await expect
+      .poll(() => mail.messages.at(-1)?.includes("/reset-password"))
+      .toBe(true);
+    await page.goto(mail.messages.at(-1));
     password = randomUUID();
     await page.locator("[name=password]").fill(password);
     await button("Reset password").click();
@@ -87,6 +118,11 @@ async function smoke() {
     await fill();
     await button("Sign in").click();
     await page.getByPlaceholder("Workspace name").fill("Research");
+    const cookie = (await page.context().cookies()).find(
+      (item) => item.name === "__Host-mindly_session",
+    );
+    assert.ok(cookie?.secure && cookie.httpOnly && cookie.sameSite === "Lax");
+    await expect.poll(() => mail.messages.length).toBe(3);
     await button("+ Create").click();
     const python = path.resolve(
       __dirname,
@@ -146,6 +182,7 @@ async function smoke() {
   } finally {
     await browser?.close();
     listener.close();
+    mail?.close();
     if (worker && worker.exitCode === null) {
       const stopped = once(worker, "exit");
       worker.kill();

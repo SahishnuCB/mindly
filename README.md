@@ -25,7 +25,7 @@ Get-ChildItem server/migrations/*.sql | Sort-Object Name | ForEach-Object {
 }
 ```
 
-For existing databases apply only missing migrations. See [graph setup](docs/graph-api.md) for historical extractions.
+For existing databases apply only missing migrations. Upgrading from migration 008 requires 009_email_outbox.sql and 010_shared_rate_limits.sql in order, plus MAIL_TOKEN_KEY before API startup. See [graph setup](docs/graph-api.md) for historical extractions.
 
 Run each command in its own terminal at the repository root.
 
@@ -67,6 +67,6 @@ Use a nonproduction local test database. The database test runner creates, migra
 - For a single origin, build the client and set SERVE_CLIENT=true on the API to serve the build and account links. Alternatively serve client/dist separately with SPA fallback for /verify-email and /reset-password and proxy /api to Express before the fallback. Production builds default to same-origin /api.
 - Set NODE_ENV=production, an HTTPS FRONTEND_ORIGIN, authenticated SMTP and private PostgreSQL settings. Verify real email delivery and cookie behavior in staging.
 - Supervise the API and worker separately. Set DOCUMENT_STORAGE_DIR to an existing absolute private directory on the same persistent volume for both. Back up files and database together and test restoration.
-- Monitor queue age, disk space and extraction failures. Current rate limits are process-local and email retries use a PostgreSQL outbox. Plan shared limits before scaling horizontally and define retention and orphan cleanup before accepting external uploads.
+- Monitor queue age, disk space and extraction failures. Rate limits and email retries use PostgreSQL. Configure every replica with the same database and MAIL_TOKEN_KEY. Define retention and orphan cleanup before accepting external uploads.
 
 See the [production runbook](docs/operations.md) for preflight, proxy configuration, monitoring, expiry, restore and rollback. See [authentication](docs/auth-api.md), [workspaces](docs/workspace-api.md), [documents](docs/document-api.md), [graphs](docs/graph-api.md), [roadmap](ROADMAP.md) and [progress](PROGRESS.md).

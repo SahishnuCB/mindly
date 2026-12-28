@@ -259,7 +259,7 @@ Disable form submission while requests are pending.
 - Google authentication is not implemented.
 - Email delivery uses Mailpit during local development.
 - PostgreSQL queues account email. A 202 response acknowledges the request before SMTP delivery.
-- Rate limits currently use in-memory storage.
+- Authentication and upload limits use shared PostgreSQL windows. A 429 response includes Retry-After.
 
 Never expose backend environment variables or database
 credentials in frontend code.

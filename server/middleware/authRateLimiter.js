@@ -1,3 +1,4 @@
+const { PostgresRateLimitStore } = require("../services/rateLimitStore");
 const { rateLimit } = require("express-rate-limit");
 const { createHash } = require("node:crypto");
 
@@ -7,6 +8,7 @@ const {
 } = require("../validators/authValidator");
 
 const registrationLimiter = rateLimit({
+    store: new PostgresRateLimitStore("registrationLimiter"),
     windowMs: 15 * 60 * 1000,
 
     limit: 5,
@@ -22,6 +24,7 @@ const registrationLimiter = rateLimit({
 });
 
 const verificationLimiter = rateLimit({
+    store: new PostgresRateLimitStore("verificationLimiter"),
     windowMs: 15 * 60 * 1000,
     limit: 10,
     standardHeaders: "draft-8",
@@ -33,6 +36,7 @@ const verificationLimiter = rateLimit({
 });
 
 const loginLimiter = rateLimit({
+    store: new PostgresRateLimitStore("loginLimiter"),
     windowMs: 15 * 60 * 1000,
     limit: 20,
     standardHeaders: "draft-8",
@@ -43,12 +47,14 @@ const loginLimiter = rateLimit({
     },
 });
 
-const loginAccountLimiter = rateLimit({
+const loginStore = new PostgresRateLimitStore("loginAccountLimiter");
+const countLogin = rateLimit({
+    store: loginStore,
     windowMs: 15 * 60 * 1000,
     limit: 10,
     standardHeaders: "draft-8",
     legacyHeaders: false,
-    skipSuccessfulRequests: true,
+    requestPropertyName: "accountLimit",
 
     skip: (req) => !loginSchema.safeParse(req.body).success,
 
@@ -66,7 +72,24 @@ const loginAccountLimiter = rateLimit({
     },
 });
 
+// Refund successful logins only in the window that charged this request.
+// The generic store decrement hook does not receive the original reset time.
+function loginAccountLimiter(req, res, next) {
+    return countLogin(req, res, error => {
+        if (error) return next(error);
+        const charge = req.accountLimit;
+        if (charge) res.once("finish", () => {
+            if (res.statusCode < 400) {
+                loginStore.decrement(charge.key, charge.resetTime)
+                    .catch(() => console.error("Login rate limit refund failed."));
+            }
+        });
+        next();
+    });
+}
+
 const forgotPasswordLimiter = rateLimit({
+    store: new PostgresRateLimitStore("forgotPasswordLimiter"),
     windowMs: 15 * 60 * 1000,
     limit: 15,
 
@@ -81,6 +104,7 @@ const forgotPasswordLimiter = rateLimit({
 
 
 const forgotPasswordAccountLimiter = rateLimit({
+    store: new PostgresRateLimitStore("forgotPasswordAccountLimiter"),
     windowMs: 30 * 60 * 1000,
     limit: 3,
 
@@ -107,6 +131,7 @@ const forgotPasswordAccountLimiter = rateLimit({
 
 
 const resetPasswordLimiter = rateLimit({
+    store: new PostgresRateLimitStore("resetPasswordLimiter"),
     windowMs: 15 * 60 * 1000,
     limit: 10,
 

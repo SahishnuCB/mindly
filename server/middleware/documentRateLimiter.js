@@ -1,7 +1,9 @@
+const { PostgresRateLimitStore } = require("../services/rateLimitStore");
 const { rateLimit } = require("express-rate-limit");
 
 
 const documentUploadLimiter = rateLimit({
+    store: new PostgresRateLimitStore("documentUploadLimiter"),
     windowMs: 15 * 60 * 1000,
 
     limit: 20,

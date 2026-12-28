@@ -3,7 +3,7 @@ const { randomUUID } = require("node:crypto");
 const { once } = require("node:events");
 const path = require("node:path");
 const assert = require("node:assert/strict");
-const { execFileSync } = require("node:child_process");
+const { execFileSync, spawn } = require("node:child_process");
 
 async function smoke() {
   assert.equal(process.env.MINDLY_RUN_LOCAL_DB_TESTS, "1");
@@ -15,11 +15,28 @@ async function smoke() {
   await once(listener, "listening");
   const origin = "http://127.0.0.1:" + listener.address().port;
   process.env.FRONTEND_ORIGIN = origin;
+  const schema = "smoke_" + randomUUID().replaceAll("-", "");
+  process.env.PGOPTIONS = "-c search_path=" + schema;
   const pool = require("../server/config/database");
   const email = randomUUID() + "@example.test";
-  const password = randomUUID();
-  let browser;
+  let password = randomUUID();
+  let browser,
+    worker,
+    created = false;
   try {
+    await pool.query("CREATE SCHEMA " + schema);
+    created = true;
+    assert.equal(
+      (await pool.query("SELECT current_schema() AS name")).rows[0].name,
+      schema,
+    );
+    const fs = require("node:fs/promises");
+    const dir = path.resolve(__dirname, "../server/migrations");
+    for (const file of (await fs.readdir(dir))
+      .filter((name) => name.endsWith(".sql"))
+      .sort()) {
+      await pool.query(await fs.readFile(path.join(dir, file), "utf8"));
+    }
     let link;
     require("../server/config/mailer").sendMail = async (mail) => {
       assert.equal(mail.to, email);
@@ -53,6 +70,15 @@ async function smoke() {
     assert.equal(page.url(), origin + "/");
     await button("Verify email").click();
     await page.getByText(/Email verified/).waitFor();
+    await button("Forgot password?").click();
+    await page.getByLabel("Email", { exact: true }).fill(email);
+    await button("Send reset link").click();
+    await expect.poll(() => link?.includes("/reset-password")).toBe(true);
+    await page.goto(link);
+    password = randomUUID();
+    await page.locator("[name=password]").fill(password);
+    await button("Reset password").click();
+    await page.getByText(/Password reset successfully/).waitFor();
     await fill();
     await button("Sign in").click();
     await page.getByPlaceholder("Workspace name").fill("Research");
@@ -66,33 +92,21 @@ async function smoke() {
       "-c",
       "import pymupdf, sys; doc=pymupdf.open(); doc.new_page().insert_text((50,50),'A control system uses feedback. A control system uses feedback.'); sys.stdout.buffer.write(doc.tobytes())",
     ]);
-    await page
-      .locator("[type=file]")
-      .setInputFiles({
-        name: "paper.pdf",
-        mimeType: "application/pdf",
-        buffer,
-      });
+    await page.locator("[type=file]").setInputFiles({
+      name: "paper.pdf",
+      mimeType: "application/pdf",
+      buffer,
+    });
     const response = page.waitForResponse((r) => r.status() === 202);
     await button("Upload PDF").click();
-    const { document } = await (await response).json();
-    // Lease only this fixture so unrelated jobs stay untouched.
-    const result = await pool.query(
-      `UPDATE document_jobs j SET status='processing',attempt_count=1,started_at=now(),lease_token=gen_random_uuid(),lease_expires_at=now()+interval '180 seconds'
-      FROM documents d WHERE j.document_id=d.id AND d.id=$1 AND j.status='queued' RETURNING d.storage_key,j.lease_token,j.id`,
-      [document.id],
-    );
-    const job = result.rows[0];
-    const runner = require("../server/services/extractionRunner");
-    const extraction = await runner.runExtraction(job.storage_key);
-    await require("../server/services/documentJobService").completeJob(
-      job.id,
-      job.lease_token,
-      runner.PIPELINE_VERSION,
-      extraction,
-    );
-    await button("Summary").click();
-    await page.getByText(/1 pages/).waitFor();
+    await response;
+    worker = spawn(process.execPath, ["workers/documentWorker.js"], {
+      cwd: path.resolve(__dirname, "../server"),
+      windowsHide: true,
+      stdio: "inherit",
+    });
+    await button("Summary").click({ timeout: 140000 });
+    await page.getByText(/1 page ·/).waitFor();
     await page.getByRole("button", { name: /uses/ }).click();
     await expect(page.locator("blockquote").first()).toContainText(
       "uses feedback",
@@ -108,25 +122,40 @@ async function smoke() {
     await page.getByLabel("Find concept").fill("feedback");
     await page.getByLabel("Explore concept").selectOption({ index: 1 });
     await expect(page.locator(".hub")).toContainText("feedback");
+    await page.reload();
+    await button("Summary").waitFor();
+    await page.getByPlaceholder("Workspace name").fill("Systems");
+    await button("Rename selected").click();
+    await expect(page.getByRole("option", { name: "Systems" })).toHaveCount(1);
     await button("Sign out").click();
     await button("Sign in").waitFor();
     console.log("Browser, API, PDF extraction and evidence checks passed");
   } finally {
     await browser?.close();
     listener.close();
-    const files = await pool.query(
-      "DELETE FROM documents d USING workspaces w,users u WHERE d.workspace_id=w.id AND w.owner_id=u.id AND u.email=$1 RETURNING storage_key",
-      [email],
-    );
-    for (const file of files.rows)
-      await require("../server/config/documentStorage").removeDocumentFile(
-        file.storage_key,
-      );
-    await pool.query("DELETE FROM users WHERE email=$1", [email]);
-    await pool.query("DELETE FROM pending_registrations WHERE email=$1", [
-      email,
-    ]);
-    await pool.end();
+    if (worker && worker.exitCode === null) {
+      const stopped = once(worker, "exit");
+      worker.kill();
+      await stopped;
+    }
+    try {
+      if (created) {
+        const table = schema + ".documents";
+        if (
+          (await pool.query("SELECT to_regclass($1) AS name", [table])).rows[0]
+            .name
+        ) {
+          const files = await pool.query("SELECT storage_key FROM " + table);
+          for (const file of files.rows)
+            await require("../server/config/documentStorage").removeDocumentFile(
+              file.storage_key,
+            );
+        }
+        await pool.query("DROP SCHEMA " + schema + " CASCADE");
+      }
+    } finally {
+      await pool.end();
+    }
   }
 }
 smoke().catch((error) => {

@@ -260,7 +260,6 @@ Disable form submission while requests are pending.
 - Email delivery uses Mailpit during local development.
 - Production email delivery requires a durable delivery mechanism.
 - Rate limits currently use in-memory storage.
-- Frontend authentication integration remains pending.
 
 Never expose backend environment variables or database
 credentials in frontend code.

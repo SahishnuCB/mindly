@@ -5,3 +5,5 @@
 3. P1 Verify release. Exercise a real PDF through Python and Node, run PostgreSQL suites, document setup, verify browser flows and record deployment requirements.
 
 Future scope includes OCR, manual concept merging and distributed rate limiting. These require separate product or infrastructure decisions.
+
+Milestones 1–3 passed local release checks. Deployment gates remain in README.md.

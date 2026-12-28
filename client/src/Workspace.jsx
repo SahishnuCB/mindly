@@ -216,7 +216,8 @@ function Document({ doc, path }) {
       {error}
       {data && (
         <p>
-          {data.pageCount} pages · {data.totalCharacterCount} characters ·{" "}
+          {data.pageCount} {data.pageCount === 1 ? "page" : "pages"} ·{" "}
+          {data.totalCharacterCount} characters ·{" "}
           {data.processedText?.totalSentenceCount} sentences
           <br />
           {data.concepts

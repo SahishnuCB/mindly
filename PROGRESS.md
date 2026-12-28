@@ -7,3 +7,7 @@ Baseline passed 15 Node tests including local PostgreSQL and six Python tests fr
 Milestone 1 implemented session flows, workspace creation and renaming, uploads, job polling and summaries. Client build, lint and two request tests passed. Browser verification pending.
 
 Milestone 2 implemented focused directional exploration with search, paging and source quotes. Built and linted. Edge smoke passed at 375 and 1280 pixels with real API, PostgreSQL, generated PDF and Python. Mail was captured in memory and the test leased its own job. Next verify the queue loop in isolation and document setup.
+
+Milestone 3 passed locally. The final browser test runs all eight migrations in a generated schema and starts the standalone queue worker. Edge verified registration, email verification, password recovery, login, workspace creation, PDF processing, relationship evidence, concept filtering, session restoration, rename and logout. Checked graph overflow at 375 and 1280 pixels. Final checks passed 15 server tests, six worker tests, two client tests, browser smoke, lint and production build.
+
+Remaining deployment work requires a target environment. Verify SMTP delivery, HTTPS proxy configuration, storage backups, retention and operational monitoring. The test intercepts mail. No public deployment was performed. See README.md for setup and known limitations.

@@ -108,8 +108,5 @@ session. Do not send owner_id or user_id in request bodies.
 
 ## Pending functionality
 
-- Document uploads associated with workspaces
-- Persistent processing jobs
 - Workspace deletion and file cleanup
-- Concepts and relationships
 - Flashcards and study progress

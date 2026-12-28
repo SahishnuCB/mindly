@@ -19,13 +19,19 @@ const initialMode = linkMode ? location.pathname.slice(1) : "login";
 if (linkMode) history.replaceState(null, "", "/");
 
 function Account({ onLogin }) {
-  const [mode, setMode] = useState(initialMode);
+  const [mode, setMode] = useState(token ? initialMode : "login");
   const [message, report] = useState("");
   const [busy, wait] = useState(false);
   const linked = ["verify-email", "reset-password"].includes(mode);
   async function submit(event) {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget));
+    if (
+      fields.password &&
+      (Array.from(fields.password).length < 15 ||
+        Array.from(fields.password).length > 128)
+    )
+      return report("Password must contain 15 to 128 characters.");
     if (linked) fields.token = token;
     wait(true);
     report("");

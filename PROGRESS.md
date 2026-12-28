@@ -23,3 +23,9 @@ No public deployment or provider selection. Remaining checks require an approved
 Milestone 7 implemented transactional email delivery with expiring leases, bounded retries and no raw link tokens in PostgreSQL. Migration 009 and a stable shared MAIL_TOKEN_KEY are required. All 21 server tests passed in an isolated schema, including process exit, stale links and competing consumers. The local TLS SMTP browser test retried a 451 and completed the PDF and restore workflow. Client lint passed. No existing database was migrated. Next implement shared rate limits.
 
 Milestone 8 moved all eight rate limits to PostgreSQL fixed windows with scoped hashes and bounded cleanup. Existing limits and response headers remain in place. All 24 server tests passed, including 40 concurrent increments, cross-server HTTP enforcement, expiry, scope isolation, cleanup and successful login refunds. Preflight, HTTPS, TLS SMTP retry, PDF processing and isolated backup restoration passed with both new migrations. No external deployment or changes to existing database tables. Apply 009 and 010 and configure MAIL_TOKEN_KEY for existing installations.
+
+Local upgrade verification after milestone 8
+
+A private PostgreSQL snapshot and matching PDF copies were verified before applying migrations 009 and 010 in one transaction. The local API loaded its new shared key from ignored configuration. A loopback browser run against the upgraded schema exercised registration, email verification, login, workspace creation, PDF processing, evidence, reload and logout. A temporary SMTP receiver captured test mail locally. Fixture cleanup left all original table counts unchanged and the PDF audit passed.
+
+The isolated HTTPS and TLS SMTP retry test, preflight, restore rehearsal, 24 server tests, six Python tests, two client tests, lint and production build passed. No application fixes were needed. Other installations still require the migration and secret setup described in README.md.

@@ -14,13 +14,16 @@ async function startServer() {
     const server = app.listen(PORT, process.env.BIND_HOST, () => {
         console.log(`Server is running on port ${PORT}`);
     });
+    const stopMailer = require("./services/mailDelivery").startMailer(require("./config/database"));
     let draining = false;
     function shutdown() {
         if (draining) return;
         draining = true;
         const timer = setTimeout(() => process.exit(1), 30000);
         timer.unref();
+        const drained = stopMailer();
         server.close(async () => {
+            await drained;
             await require("./config/database").end();
             clearTimeout(timer);
         });

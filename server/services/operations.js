@@ -12,7 +12,11 @@ async function queueReport(db) {
                 FILTER (WHERE status='queued')))::int AS "oldestReadySeconds"
         FROM document_jobs`);
     const disk = await fs.statfs(documentStorageDirectory);
-    return { ...rows[0], freeBytes: disk.bavail * disk.bsize };
+    const mail = await db.query(`
+        SELECT count(*) FILTER (WHERE NOT failed AND attempts < 6)::int AS "mailPending",
+            count(*) FILTER (WHERE failed OR (attempts >= 6 AND available_at <= now()))::int AS "mailFailed"
+        FROM email_outbox WHERE expires_at > now()`);
+    return { ...rows[0], ...mail.rows[0], freeBytes: disk.bavail * disk.bsize };
 }
 
 async function auditDocuments(db) {

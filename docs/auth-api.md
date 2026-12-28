@@ -258,7 +258,7 @@ Disable form submission while requests are pending.
 
 - Google authentication is not implemented.
 - Email delivery uses Mailpit during local development.
-- Production email delivery requires a durable delivery mechanism.
+- PostgreSQL queues account email. A 202 response acknowledges the request before SMTP delivery.
 - Rate limits currently use in-memory storage.
 
 Never expose backend environment variables or database

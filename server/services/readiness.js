@@ -17,7 +17,7 @@ async function probeStorage(directory) {
 async function checkDependencies() {
     await Promise.all([
         pool.query({
-            text: `SELECT 1 FROM users, pending_registrations, user_sessions,
+            text: `SELECT 1 FROM email_outbox, users, pending_registrations, user_sessions,
                 password_reset_tokens, workspaces, documents, document_jobs,
                 document_extractions, workspace_concepts, workspace_relationships,
                 document_concept_sources, document_relationship_sources LIMIT 0`,

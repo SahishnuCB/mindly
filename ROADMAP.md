@@ -14,3 +14,6 @@ Milestones 1–3 passed local release checks. Deployment gates remain in README.
 6. P1 Exercise real local SMTP and the production web policy, document release and rollback procedures. Keep external hosting, mail providers, retention policy and public rollout subject to owner approval.
 
 Milestones 4–6 passed locally. Remaining gates require owner approval for an external target, mail and proxy choices, backup retention, monitoring integrations and rollout. No external services selected.
+
+7. Persist verification, reset and notification delivery in PostgreSQL with leased retries.
+8. Share authentication and upload rate limits across API instances through PostgreSQL.

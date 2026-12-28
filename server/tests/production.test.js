@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { validateProduction } = require("../config/production");
-const { deliver } = require("../services/mailDelivery");
+const { transient } = require("../services/mailDelivery");
 
 test("production checks required settings without printing their values", () => {
     const config = {
@@ -17,23 +17,9 @@ test("production checks required settings without printing their values", () => 
     }
 });
 
-test("temporary mail rejection backs off, succeeds or stops after three attempts", async () => {
-    for (const failures of [1,2,3]) {
-        const waits = [];
-        let attempts = 0;
-        const result = deliver({async sendMail() {
-            if (++attempts <= failures) throw Object.assign(new Error("busy"), {responseCode:451});
-            return "sent";
-        }}, {}, ms => waits.push(ms));
-        if (failures === 3) await assert.rejects(result, /busy/);
-        else assert.equal(await result, "sent");
-        assert.deepEqual(waits, [500,2000].slice(0, failures));
-    }
-});
-
-test("permanent and ambiguous mail failures are not replayed", async () => {
-    for (const responseCode of [550,undefined]) {
-        const sendMail = async () => { throw Object.assign(new Error("failed"), {responseCode}); };
-        await assert.rejects(deliver({sendMail}, {}, () => assert.fail()), /failed/);
-    }
+test("mail retry classification excludes permanent and ambiguous errors", () => {
+    assert.ok(transient({responseCode:451}));
+    assert.ok(transient({code:"ECONNREFUSED"}));
+    assert.ok(!transient({responseCode:550}));
+    assert.ok(!transient({code:"ETIMEDOUT",command:"DATA"}));
 });

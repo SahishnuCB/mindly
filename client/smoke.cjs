@@ -36,6 +36,9 @@ async function smoke() {
     .createServer(tls, host)
     .listen(0, "127.0.0.1");
   process.env.NODE_ENV = "production";
+  process.env.MAIL_TOKEN_KEY = require("node:crypto")
+    .randomBytes(32)
+    .toString("hex");
   process.env.SERVE_CLIENT = "true";
   await once(listener, "listening");
   const origin = "https://127.0.0.1:" + listener.address().port;
@@ -45,7 +48,8 @@ async function smoke() {
   const pool = require("../server/config/database");
   const email = randomUUID() + "@example.test";
   let password = randomUUID();
-  let mail,
+  let stopMailer,
+    mail,
     browser,
     worker,
     created = false;
@@ -71,6 +75,7 @@ async function smoke() {
       stdio: "inherit",
     });
     host.use(require("../server/app"));
+
     browser = await chromium.launch({
       channel: process.env.BROWSER_CHANNEL || "msedge",
     });
@@ -99,6 +104,21 @@ async function smoke() {
     await fill();
     await button("Create account").click();
     await page.getByText(/Registration request received/).waitFor();
+    // Deliver the first attempt before starting the polling loop, then restart delivery.
+    const {
+      processNext,
+      startMailer,
+    } = require("../server/services/mailDelivery");
+    const verify =
+      require("../server/services/emailService").sendVerificationEmail;
+    await processNext(pool, (_, email, token) => verify(email, token));
+    assert.equal(mail.messages.length, 0);
+    assert.equal(
+      (await pool.query("SELECT attempts FROM email_outbox")).rows[0].attempts,
+      1,
+    );
+    stopMailer = startMailer(pool);
+    await expect.poll(() => mail.messages.length, { timeout: 15000 }).toBe(1);
     await page.goto(mail.messages.at(-1));
     await page.locator("[name=password]").fill(password);
     assert.equal(page.url(), origin + "/");
@@ -169,6 +189,7 @@ async function smoke() {
       worker.kill();
       await stopped;
       worker = null;
+      await stopMailer();
       await require("./restore.cjs")(pool, schema, directory);
     }
     await page.reload();
@@ -182,6 +203,7 @@ async function smoke() {
   } finally {
     await browser?.close();
     listener.close();
+    await stopMailer?.();
     mail?.close();
     if (worker && worker.exitCode === null) {
       const stopped = once(worker, "exit");

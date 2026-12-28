@@ -31,15 +31,10 @@ const {
 } = require("../utils/password");
 
 const {
-    generateVerificationToken,
     hashVerificationToken,
 } = require("../utils/verificationToken");
 
-const {
-    sendVerificationEmail,
-    sendPasswordResetEmail,
-    sendPasswordChangedEmail,
-} = require("../services/emailService");
+const { issueLink } = require("../utils/mailToken");
 
 async function register(req, res, next) {
     res.set("Cache-Control", "no-store");
@@ -58,22 +53,22 @@ async function register(req, res, next) {
     try {
         const passwordHash = await hashPassword(password);
 
-        const { token, tokenHash } = generateVerificationToken();
+        const { id, tokenHash } = issueLink("verify");
 
         await pool.query(
             `
-            INSERT INTO pending_registrations (
+            WITH pending AS (INSERT INTO pending_registrations (
                 token_hash,
                 name,
                 email,
                 password_hash
             )
-            VALUES ($1, $2, $3, $4)
+            VALUES ($1, $2, $3, $4) RETURNING token_hash, expires_at)
+            INSERT INTO email_outbox (id,kind,registration_hash,expires_at)
+            SELECT $5,'verify',token_hash,expires_at FROM pending
             `,
-            [tokenHash, name, email, passwordHash]
+            [tokenHash, name, email, passwordHash, id]
         );
-
-        await sendVerificationEmail(email, token);
 
         return res.status(202).json({
             status: "success",
@@ -281,7 +276,7 @@ async function logout(req, res, next) {
     }
 }
 
-function forgotPassword(req, res) {
+async function forgotPassword(req, res) {
     res.set("Cache-Control", "no-store");
 
     const validation =
@@ -296,30 +291,13 @@ function forgotPassword(req, res) {
 
     const { email } = validation.data;
 
-    // Return the same response regardless of account
-    // existence, before performing email delivery.
-
+    // Acknowledge only after the eligible account's outbox write commits.
+    await createPasswordReset(email);
     res.status(202).json({
         status: "success",
         message: "If an eligible account exists, password reset instructions will be sent.",
     });
 
-    setImmediate(async () => {
-        try {
-            const reset = await createPasswordReset(email);
-
-            if (reset) {
-                await sendPasswordResetEmail(
-                    reset.email,
-                    reset.token,
-                );
-            }
-        } catch {
-            console.error(
-                "Password recovery delivery failed."
-            );
-        }
-    });
 }
 
 
@@ -358,20 +336,6 @@ async function resetPassword(req, res, next) {
             message: "Password reset successfully. Please log in again.",
         });
 
-        // Password reset has already committed.
-        // Notification failure must not undo it.
-
-        setImmediate(async () => {
-            try {
-                await sendPasswordChangedEmail(
-                    result.email,
-                );
-            } catch {
-                console.error(
-                    "Password change notification failed."
-                );
-            }
-        });
 
     } catch (error) {
         return next(error);

@@ -1,3 +1,5 @@
+require("./utils/mailToken").mailKey();
+require("./services/emailService");
 require("./config/production").validateProduction(process.env);
 const express = require("express");
 const cors = require("cors");

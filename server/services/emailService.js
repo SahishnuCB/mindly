@@ -1,4 +1,3 @@
-const { deliver } = require("./mailDelivery");
 const transporter = require("../config/mailer");
 
 const frontendOrigin = new URL(process.env.FRONTEND_ORIGIN);
@@ -33,7 +32,7 @@ async function sendVerificationEmail(email, token) {
         token,
     }).toString();
 
-    await deliver(transporter, {
+    await transporter.sendMail({
         from: {
             name: "Mindly",
             address: process.env.MAIL_FROM,
@@ -69,7 +68,7 @@ async function sendPasswordResetEmail(email, token) {
         token,
     }).toString();
 
-    await deliver(transporter, {
+    await transporter.sendMail({
         from: {
             name: "Mindly",
             address: process.env.MAIL_FROM,
@@ -97,7 +96,7 @@ async function sendPasswordResetEmail(email, token) {
 }
 
 async function sendPasswordChangedEmail(email) {
-    await deliver(transporter, {
+    await transporter.sendMail({
         from: {
             name: "Mindly",
             address: process.env.MAIL_FROM,

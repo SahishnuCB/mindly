@@ -1,7 +1,7 @@
 const pool = require("../config/database");
 
 const {
-    generateVerificationToken,
+
     hashVerificationToken,
 } = require("../utils/verificationToken");
 
@@ -10,9 +10,10 @@ const {
 } = require("../utils/password");
 
 
+const { issueLink } = require("../utils/mailToken");
+
 async function createPasswordReset(email) {
-    const { token, tokenHash } =
-        generateVerificationToken();
+    const { token, tokenHash, id } = issueLink("reset");
 
     const result = await pool.query(
         `
@@ -23,7 +24,7 @@ async function createPasswordReset(email) {
               AND email_verified_at IS NOT NULL
               AND password_hash IS NOT NULL
             FOR UPDATE
-        )
+        ), issued AS (
         INSERT INTO password_reset_tokens (
             user_id,
             token_hash,
@@ -41,9 +42,11 @@ async function createPasswordReset(email) {
             token_hash = EXCLUDED.token_hash,
             created_at = EXCLUDED.created_at,
             expires_at = EXCLUDED.expires_at
-        RETURNING user_id
+        RETURNING user_id,token_hash,expires_at)
+        INSERT INTO email_outbox (id,kind,user_id,reset_hash,expires_at)
+        SELECT $3,'reset',user_id,token_hash,expires_at FROM issued
         `,
-        [email, tokenHash],
+        [email, tokenHash, id],
     );
 
     if (result.rowCount !== 1) {
@@ -150,6 +153,9 @@ async function resetPassword(token, password) {
             [userId],
         );
 
+        await client.query(`
+            INSERT INTO email_outbox (kind,user_id,expires_at)
+            VALUES ('changed',$1,now()+interval '24 hours')`, [userId]);
         await client.query("COMMIT");
 
         return {

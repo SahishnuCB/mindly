@@ -11,9 +11,22 @@ const PORT = process.env.PORT || 5000;
 async function startServer() {
     await initializePasswordVerification();
 
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, process.env.BIND_HOST, () => {
         console.log(`Server is running on port ${PORT}`);
     });
+    let draining = false;
+    function shutdown() {
+        if (draining) return;
+        draining = true;
+        const timer = setTimeout(() => process.exit(1), 30000);
+        timer.unref();
+        server.close(async () => {
+            await require("./config/database").end();
+            clearTimeout(timer);
+        });
+    }
+    process.once("SIGTERM", shutdown);
+    process.once("SIGINT", shutdown);
 }
 
 startServer().catch((error) => {

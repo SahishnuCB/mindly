@@ -15,6 +15,10 @@ const app = express();
 
 app.disable("x-powered-by");
 
+const { configureProxy, productionHeaders } = require("./middleware/production");
+configureProxy(app, process.env.TRUSTED_PROXY_IP);
+if (process.env.NODE_ENV === "production") app.use(productionHeaders);
+
 app.use(
     cors({
         origin: (origin, callback) => {

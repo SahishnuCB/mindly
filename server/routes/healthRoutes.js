@@ -4,4 +4,6 @@ const router = express.Router();
 
 router.get("/", getHealthStatus);
 
+router.get("/ready", require("../services/readiness").readiness());
+
 module.exports = router;

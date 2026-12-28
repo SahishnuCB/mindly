@@ -7,3 +7,8 @@
 Future scope includes OCR, manual concept merging and distributed rate limiting. These require separate product or infrastructure decisions.
 
 Milestones 1–3 passed local release checks. Deployment gates remain in README.md.
+
+## Production preparation
+4. P0 Separate liveness and readiness, scope proxy trust, harden responses and drain API requests on shutdown.
+5. P0 Add operator checks for stuck jobs and document integrity, expired record maintenance and an isolated backup restoration drill.
+6. P1 Exercise real local SMTP and the production web policy, document release and rollback procedures. Keep external hosting, mail providers, retention policy and public rollout subject to owner approval.

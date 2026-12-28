@@ -50,6 +50,7 @@ async function backfillDocument(workspaceId, documentId) {
             "pdf-nlp-v1",
             "pdf-nlp-v2",
             "pdf-nlp-v3",
+            "pdf-nlp-v4",
         ]);
 
         if (!supportedVersions.has(saved.pipeline_version)) {

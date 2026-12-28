@@ -31,8 +31,8 @@ export default function Graph({ path, version }) {
         <div className="empty">
           <b>No concepts yet</b>
           <p>
-            Upload a PDF with selectable English text. Connections will appear
-            here after processing.
+            Upload an English PDF or scan. Connections will appear here after
+            processing.
           </p>
         </div>
       )}
@@ -195,7 +195,10 @@ function Evidence({ url }) {
           {s.evidence.map((item) => (
             <blockquote key={item.pageNumber + "-" + item.startOffset}>
               {item.quote}
-              <span>Page {item.pageNumber}</span>
+              <span>
+                Page {item.pageNumber}
+                {item.ocr && " · OCR · Verify against the scan"}
+              </span>
             </blockquote>
           ))}
         </article>

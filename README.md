@@ -11,8 +11,11 @@ npm ci --prefix server
 npm ci --prefix client
 py -3.14 -m venv worker/.venv
 worker/.venv/Scripts/python.exe -m pip install -r worker/requirements.txt
+worker/.venv/Scripts/python.exe worker/install_ocr.py
 Copy-Item server/.env.example server/.env
 ```
+
+For an existing worker run just the install_ocr.py command with its virtual environment. This downloads the English model from [Tesseract tessdata_fast 4.1.0](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0), verifies its SHA-256 digest and installs it under worker/.venv/share/tessdata. For offline setup copy the matching eng.traineddata there before running the installer. Recognition runs locally inside PyMuPDF with no runtime downloads or external OCR service.
 
 On Unix use python3 to create the environment and worker/.venv/bin/python for pip. Keep this environment path because the Node worker resolves it directly.
 
@@ -37,7 +40,7 @@ npm --prefix client run dev
 
 Open http://localhost:5173 and create an account. Open the verification link in the local mail catcher and repeat your registration password. The frontend origin must exactly match FRONTEND_ORIGIN. The development API defaults to http://localhost:5000/api. Override VITE_API_BASE_URL at build time if needed.
 
-Use unlocked PDFs with selectable text under 10 MB. Limits include 300 pages and one million extracted characters per file, 100 documents and 250 MB per account. If a file stays queued, check the worker terminal, database settings and shared storage. Refresh the library after restarting services.
+Use unlocked PDFs under 10 MB with selectable text, clear printed English scans, or a mixture of both. Check OCR-labelled quotations against the original. Long scans may exceed the 120-second extraction limit. Split them into shorter PDFs. Limits include 300 pages and one million extracted characters per file, 100 documents and 250 MB per account. If a file stays queued, check the worker terminal, database settings and shared storage. Refresh the library after restarting services.
 
 ## Verification
 
@@ -56,6 +59,9 @@ node --test api.test.js
 npm run lint
 npm run build
 node --env-file=../server/.env smoke.cjs
+$env:MINDLY_SMOKE_SCAN='1'
+node --env-file=../server/.env smoke.cjs
+Remove-Item Env:MINDLY_SMOKE_SCAN
 Remove-Item Env:MINDLY_RUN_LOCAL_DB_TESTS
 Pop-Location
 ```

@@ -194,3 +194,12 @@ test("Rejects altered relationship evidence", () => {
 
     assert.equal(isValidExtraction(fixture), false);
 });
+test("OCR provenance requires a boolean and preserves exact quote validation", () => {
+    const data = createFixture();
+    data.pages[0].ocr = "true";
+    assert.equal(isValidExtraction(data), false);
+    data.pages[0].ocr = true;
+    assert.equal(isValidExtraction(data), true);
+    data.concepts[0].evidence[0].quote = "Wrong OCR text";
+    assert.equal(isValidExtraction(data), false);
+});

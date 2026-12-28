@@ -127,15 +127,22 @@ Visual PDF-coordinate highlighting is not yet implemented.
 - Maximum extraction duration: 120 seconds.
 - Maximum processing attempts: 3.
 
-Scanned PDFs without extractable text and password-protected
-PDFs are not currently supported.
+Password-protected PDFs must be unlocked before upload.
+
+## English scan recognition (pdf-nlp-v4)
+
+Image pages with no selectable text or only a page label such as Page 2 of 4 use local Tesseract OCR. Other pages keep their existing text, including pages with an existing OCR layer. A selectable header or watermark can prevent recognition of a scan on the same page. Handwriting, skew and low contrast can reduce accuracy.
+
+Extraction pages include an ocr boolean. For recognized pages the text, character counts, sentence spans and evidence offsets refer to the recognized transcription. Offsets count Unicode code points. The uploaded PDF is unchanged. Check evidence against the original image.
+
+Rendering is capped at 220 DPI, 4096 pixels per side and six million pixels per page. The normal text limits and overall job timeout still apply. OCR_UNAVAILABLE indicates missing English data. OCR_FAILED indicates recognition failed. OCR_PAGE_TOO_LARGE indicates an unsupported page size. NO_EXTRACTABLE_TEXT indicates no readable text across the document.
 
 ## Local development
 
-Apply database migrations 006 and 007.
+Apply all migrations in numeric order as described in the README.
 
 Install the worker's Python dependencies in worker/.venv
-using worker/requirements.txt.
+using worker/requirements.txt. Then run worker/install_ocr.py with the same interpreter.
 
 Run the backend and worker in separate terminals:
 
@@ -203,6 +210,6 @@ independently verified facts.
 ## Current limitations
 
 Concept extraction uses an initial NLP pipeline.
-Precise source highlights, semantic relationships, OCR,
+Precise source highlights, semantic relationships,
 flashcards and persistent editable concepts are planned
 for later milestones.

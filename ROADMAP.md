@@ -4,7 +4,7 @@
 2. P0 Deliver graph exploration. Support searchable concepts, directional navigation, document evidence and pagination on narrow and wide screens. Preserve document extraction summaries. Test graph selection and rendering.
 3. P1 Verify release. Exercise a real PDF through Python and Node, run PostgreSQL suites, document setup, verify browser flows and record deployment requirements.
 
-Future scope includes OCR and manual concept merging. These require separate product or infrastructure decisions.
+Manual concept merging remains future scope.
 
 Milestones 1–3 passed local release checks. Deployment gates remain in README.md.
 
@@ -17,5 +17,8 @@ Milestones 4–6 passed locally. Remaining gates require owner approval for an e
 
 7. Persist verification, reset and notification delivery in PostgreSQL with leased retries.
 8. Share authentication and upload rate limits across API instances through PostgreSQL.
+9. Recognize English scans locally and label OCR quotations in workspace graphs.
 
 Milestones 7 and 8 passed locally with isolated PostgreSQL schemas. Existing installations need migrations 009 and 010 and the shared mail secret. External deployment remains pending approval.
+
+Milestone 9 passed locally. Install English OCR data once per worker environment as described in README.md.

@@ -5,7 +5,7 @@ const {
     getDocumentPath,
 } = require("../config/documentStorage");
 
-const PIPELINE_VERSION = "pdf-nlp-v3";
+const PIPELINE_VERSION = "pdf-nlp-v4";
 
 const TIMEOUT_MS = 120_000;
 const MAX_STDOUT_BYTES = 16 * 1024 * 1024;
@@ -36,6 +36,9 @@ const permanentErrors = new Set([
     "PAGE_LIMIT_EXCEEDED",
     "TEXT_LIMIT_EXCEEDED",
     "NO_EXTRACTABLE_TEXT",
+    "OCR_UNAVAILABLE",
+    "OCR_FAILED",
+    "OCR_PAGE_TOO_LARGE",
     "SENTENCE_LIMIT_EXCEEDED",
 ]);
 
@@ -250,7 +253,9 @@ function isValidExtraction(data) {
         if (
             !page ||
             page.pageNumber !== index + 1 ||
-            typeof page.text !== "string"
+            typeof page.text !== "string" ||
+            (page.ocr !== undefined && typeof page.ocr !== "boolean") ||
+            (page.ocr && !page.text.trim())
         ) {
             return false;
         }

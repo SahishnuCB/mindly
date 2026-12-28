@@ -147,7 +147,7 @@ function Library({ path }) {
           }}
         >
           {file?.name || "Drop a PDF or browse"}
-          <span>One PDF under 10 MB</span>
+          <span>Text or scanned PDF · Under 10 MB</span>
           <input
             type="file"
             accept="application/pdf"
@@ -181,6 +181,15 @@ function Library({ path }) {
   );
 }
 
+const failureMessages = {
+  OCR_UNAVAILABLE: "English OCR data is missing on the worker.",
+  OCR_FAILED: "Could not read the scan. Try a clearer copy.",
+  OCR_PAGE_TOO_LARGE: "Scan dimensions are too large. Resize the pages.",
+  NO_EXTRACTABLE_TEXT: "No readable text found. Try a clearer scan.",
+  PDF_PASSWORD_REQUIRED: "Unlock the PDF before uploading.",
+  EXTRACTION_TIMEOUT: "Processing timed out. Try a shorter PDF.",
+};
+
 function Document({ doc, path }) {
   const [data, show] = useState(null);
   const [error, report] = useState("");
@@ -205,7 +214,8 @@ function Document({ doc, path }) {
       <b>{doc.originalName}</b>
       <span role="status">
         {doc.job.status === "failed"
-          ? "Failed · Try an unlocked PDF with selectable text."
+          ? failureMessages[doc.job.errorCode] ||
+            "Processing failed. Try another PDF."
           : doc.job.status}
       </span>
       {doc.job.status === "completed" && (
@@ -219,6 +229,15 @@ function Document({ doc, path }) {
           {data.pageCount} {data.pageCount === 1 ? "page" : "pages"} ·{" "}
           {data.totalCharacterCount} characters ·{" "}
           {data.processedText?.totalSentenceCount} sentences
+          {data.pages?.some((page) => page.ocr) && (
+            <span>
+              OCR pages ·{" "}
+              {data.pages
+                .filter((page) => page.ocr)
+                .map((page) => page.pageNumber)
+                .join(", ")}
+            </span>
+          )}
           <br />
           {data.concepts
             .slice(0, 10)

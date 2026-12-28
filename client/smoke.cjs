@@ -149,9 +149,23 @@ async function smoke() {
       "../worker/.venv",
       process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
     );
+    const scan = process.env.MINDLY_SMOKE_SCAN === "1";
     const buffer = execFileSync(python, [
       "-c",
-      "import pymupdf, sys; doc=pymupdf.open(); doc.new_page().insert_text((50,50),'A control system uses feedback. A control system uses feedback.'); sys.stdout.buffer.write(doc.tobytes())",
+      `
+import pymupdf, sys
+doc = pymupdf.open()
+source = doc.new_page(width=500, height=260)
+source.insert_text((40, 60), "A control system uses feedback.\\nA control system uses feedback.", fontsize=18)
+if sys.argv[1] == "scan":
+    image = source.get_pixmap(dpi=200).tobytes("png")
+    doc = pymupdf.open()
+    page = doc.new_page(width=500, height=260)
+    page.insert_image(page.rect, stream=image)
+    assert not page.get_text().strip()
+sys.stdout.buffer.write(doc.tobytes(deflate=True))
+`,
+      scan ? "scan" : "native",
     ]);
     await page.locator("[type=file]").setInputFiles({
       name: "paper.pdf",
@@ -168,10 +182,25 @@ async function smoke() {
     });
     await button("Summary").click({ timeout: 140000 });
     await page.getByText(/1 page ·/).waitFor();
+    if (scan) {
+      await page.getByText("OCR pages · 1").waitFor();
+      await expect(page.locator("blockquote").first()).toContainText(
+        "Verify against the scan",
+      );
+    }
     await page.getByRole("button", { name: /uses/ }).click();
+    await expect(
+      page.getByRole("heading", { name: /Sources.*uses/ }),
+    ).toBeVisible();
     await expect(page.locator("blockquote").first()).toContainText(
       "uses feedback",
     );
+    if (scan)
+      await expect(page.locator("blockquote").first()).toContainText(
+        "Page 1 · OCR",
+      );
+    else
+      await expect(page.locator("blockquote").first()).not.toContainText("OCR");
     for (const width of [1280, 375]) {
       await page.setViewportSize({ width, height: 800 });
       assert.ok(

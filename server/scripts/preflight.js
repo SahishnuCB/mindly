@@ -13,7 +13,7 @@ async function check() {
     const worker = path.resolve(__dirname, "../../worker");
     const python = path.join(worker, ".venv",
         process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
-    execFileSync(python, ["-c", "import extract_text, extract_concepts, process_text"], {
+    execFileSync(python, ["-c", "import extract_text, extract_concepts, process_text, ocr; ocr.check_ocr()"], {
         cwd: worker, timeout: 60000, windowsHide: true, stdio: "ignore",
         env: require("../services/extractionRunner").createWorkerEnvironment(),
     });

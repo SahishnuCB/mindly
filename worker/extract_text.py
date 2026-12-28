@@ -1,7 +1,12 @@
 from pathlib import Path
+import re
 
 import pymupdf
 
+from ocr import OcrError, recognize
+
+
+PAGE_LABEL = re.compile(r"(?:page\s*)?\d{1,4}(?:\s*(?:of|/)\s*\d{1,4})?", re.I)
 
 MAX_PAGES = 300
 
@@ -50,6 +55,18 @@ def extract_text_from_pdf(pdf_path: str) -> dict:
             ):
                 text = page.get_text("text").strip()
 
+                # A page number alone does not make a scanned page searchable.
+                # Never append a duplicate OCR layer to existing selectable prose.
+                used_ocr = False
+                if (not text or PAGE_LABEL.fullmatch(text)) and page.get_image_info():
+                    try:
+                        recognized = recognize(page)
+                    except OcrError as error:
+                        raise ExtractionError(str(error)) from error
+                    if recognized:
+                        text = recognized
+                        used_ocr = True
+
                 character_count = len(text)
 
                 if character_count > MAX_PAGE_CHARACTERS:
@@ -72,6 +89,7 @@ def extract_text_from_pdf(pdf_path: str) -> dict:
                         "pageNumber": page_number,
                         "text": text,
                         "characterCount": character_count,
+                        "ocr": used_ocr,
                     }
                 )
 

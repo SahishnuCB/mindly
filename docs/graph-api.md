@@ -69,7 +69,7 @@ Each source includes:
 Evidence contains its page number, exact extracted quotation,
 inclusive start offset and exclusive end offset.
 
-Offsets use Unicode code points.
+Offsets use Unicode code points. For OCR evidence, the quote carries `ocr: true` and the offsets refer to recognized text. Older and native-text evidence can omit this flag.
 
 Older pdf-nlp-v1 documents may have page references without
 exact quotations.

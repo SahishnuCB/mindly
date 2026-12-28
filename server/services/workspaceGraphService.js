@@ -58,7 +58,16 @@ async function persistDocumentGraph(
         [workspaceId, documentId],
     );
 
-    const conceptsJson = JSON.stringify(concepts);
+    // Persist page provenance with each quote so source queries stay small.
+    const scanned = new Set((extraction.pages ?? [])
+        .filter(page => page.ocr).map(page => page.pageNumber));
+    function markEvidence(evidence) {
+        return evidence?.map(item => scanned.has(item.pageNumber)
+            ? { ...item, ocr: true } : item);
+    }
+    const conceptsJson = JSON.stringify(concepts.map(concept => ({
+        ...concept, evidence: markEvidence(concept.evidence),
+    })));
 
     // Create only previously unseen canonical concepts.
 
@@ -161,7 +170,7 @@ async function persistDocumentGraph(
                 target_id: targetId,
                 type: relationship.type,
                 frequency: relationship.frequency,
-                evidence: relationship.evidence,
+                evidence: markEvidence(relationship.evidence),
             };
         }
     );

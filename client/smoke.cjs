@@ -94,14 +94,38 @@ async function smoke() {
     page.setDefaultTimeout(10000);
     const button = (name) => page.getByRole("button", { name, exact: true });
     const fill = async () => {
-      await page.getByLabel("Email", { exact: true }).fill(email);
+      await page.getByLabel("Email address", { exact: true }).fill(email);
       await page.locator("[name=password]").fill(password);
     };
     const home = await page.goto(origin);
     assert.match(home.headers()["content-security-policy"], /frame-ancestors/);
-    await button("Create account").click();
-    await page.getByLabel("Name").fill("Reader");
+    await page.locator(".mindly-intro").waitFor({ state: "hidden" });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    await page.locator(".cinema-hero").waitFor();
+    await expect(page.locator(".mindly-intro")).toHaveCount(0);
+    await expect(page.locator(".network-line").first()).toHaveCSS(
+      "animation-name",
+      "none",
+    );
+    await button("Explore the example").click();
+    await button("Flashcards").click();
+    await button("Reveal answer").click();
+    await button("Show question").click();
+    await button("Back to overview").click();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const signup = page.getByRole("link", { name: "Get started" });
+    await signup.focus();
+    await page.keyboard.press("Enter");
+    await page.getByLabel("Full name").waitFor();
+    await page.reload();
+    await page.getByLabel("Full name").fill("Reader");
     await fill();
+    await expect(page.locator(".auth-bot-private")).toBeVisible();
+    await page.locator("[name=confirmPassword]").fill("mismatch");
+    await button("Create account").click();
+    await page.getByText("Passwords do not match.").waitFor();
+    await page.locator("[name=confirmPassword]").fill(password);
     await button("Create account").click();
     await page.getByText(/Registration request received/).waitFor();
     // Deliver the first attempt before starting the polling loop, then restart delivery.
@@ -125,8 +149,11 @@ async function smoke() {
     await button("Verify email").click();
     await page.getByText(/Email verified/).waitFor();
     await button("Forgot password?").click();
-    await page.getByLabel("Email", { exact: true }).fill(email);
+    await button("Send reset link").waitFor();
+    await page.reload();
+    await page.getByLabel("Email address", { exact: true }).fill(email);
     await button("Send reset link").click();
+    await page.getByText(/eligible account exists/).waitFor();
     await expect
       .poll(() => mail.messages.at(-1)?.includes("/reset-password"))
       .toBe(true);
@@ -136,7 +163,7 @@ async function smoke() {
     await button("Reset password").click();
     await page.getByText(/Password reset successfully/).waitFor();
     await fill();
-    await button("Sign in").click();
+    await button("Log in").click();
     await page.getByPlaceholder("Workspace name").fill("Research");
     const cookie = (await page.context().cookies()).find(
       (item) => item.name === "__Host-mindly_session",
@@ -203,6 +230,14 @@ sys.stdout.buffer.write(doc.tobytes(deflate=True))
       await expect(page.locator("blockquote").first()).not.toContainText("OCR");
     for (const width of [1280, 375]) {
       await page.setViewportSize({ width, height: 800 });
+      if (process.env.MINDLY_UI_REVIEW)
+        await page.screenshot({
+          path: path.join(
+            process.env.MINDLY_UI_REVIEW,
+            "mindly-review-workspace" + width + ".png",
+          ),
+          fullPage: true,
+        });
       assert.ok(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -227,7 +262,7 @@ sys.stdout.buffer.write(doc.tobytes(deflate=True))
     await button("Rename selected").click();
     await expect(page.getByRole("option", { name: "Systems" })).toHaveCount(1);
     await button("Sign out").click();
-    await button("Sign in").waitFor();
+    await page.getByRole("link", { name: "Log in" }).waitFor();
     console.log("Browser, API, PDF extraction and evidence checks passed");
   } finally {
     await browser?.close();

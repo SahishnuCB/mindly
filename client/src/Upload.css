@@ -1,0 +1,245 @@
+.screen {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      circle at 50% 18%,
+      rgba(67, 56, 202, 0.12),
+      transparent 36%
+    ),
+    linear-gradient(145deg, #05050c 0%, #090817 55%, #05050c 100%);
+}
+
+.desk h1 span {
+  display: inline;
+  width: fit-content;
+
+  background: linear-gradient(
+    100deg,
+    #93c5fd 0%,
+    #818cf8 28%,
+    #a78bfa 62%,
+    #d8b4fe 100%
+  );
+
+  background-size: 180% 180%;
+  background-clip: text;
+  -webkit-background-clip: text;
+
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+
+  animation: headingGradient 8s ease infinite;
+}
+
+.subtitle {
+  max-width: 650px;
+  margin: 25px 0 0;
+
+  color: #9aa3b6;
+  font-size: clamp(0.98rem, 1.8vw, 1.12rem);
+  line-height: 1.75;
+}
+
+.upload-box {
+  position: relative;
+  width: min(620px, 100%);
+  min-height: 230px;
+  margin-top: 46px;
+  padding: 34px 28px;
+
+  border: 1px dashed rgba(165, 180, 252, 0.3);
+  border-radius: 24px;
+
+  background: linear-gradient(
+    140deg,
+    rgba(20, 20, 39, 0.78),
+    rgba(9, 9, 22, 0.68)
+  );
+
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+  outline: none;
+
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.upload-box::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+
+  border-radius: inherit;
+  background: linear-gradient(
+    120deg,
+    transparent 20%,
+    rgba(99, 102, 241, 0.16),
+    transparent 75%
+  );
+
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.upload-box:hover,
+.upload-box:focus-visible {
+  transform: translateY(-5px);
+  border-color: rgba(129, 140, 248, 0.7);
+
+  background: linear-gradient(
+    140deg,
+    rgba(25, 25, 51, 0.88),
+    rgba(11, 11, 28, 0.78)
+  );
+
+  box-shadow:
+    0 34px 85px rgba(0, 0, 0, 0.42),
+    0 0 50px rgba(99, 102, 241, 0.1);
+}
+
+.upload-box:hover::before,
+.upload-box:focus-visible::before {
+  opacity: 1;
+}
+
+.upload-box.file-selected {
+  border-color: rgba(129, 140, 248, 0.88);
+  background: linear-gradient(
+    140deg,
+    rgba(34, 31, 72, 0.78),
+    rgba(13, 12, 34, 0.78)
+  );
+}
+
+.upload-icon {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 22px;
+
+  border: 1px solid rgba(165, 180, 252, 0.22);
+  border-radius: 20px;
+
+  background: radial-gradient(
+    circle at 30% 20%,
+    rgba(167, 139, 250, 0.28),
+    rgba(79, 70, 229, 0.09) 70%
+  );
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #a5b4fc;
+  font-size: 1.65rem;
+
+  box-shadow:
+    0 12px 30px rgba(79, 70, 229, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.upload-box h2 {
+  max-width: 100%;
+  margin: 0;
+
+  color: #f1f5f9;
+  font-size: clamp(1.1rem, 2vw, 1.3rem);
+  font-weight: 600;
+  line-height: 1.45;
+
+  overflow-wrap: anywhere;
+}
+
+.upload-box p {
+  margin: 11px 0 0;
+  color: #7f889b;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.upload-button {
+  min-width: 230px;
+  margin-top: 22px;
+  padding: 14px 27px;
+
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 13px;
+
+  background: linear-gradient(120deg, #4f46e5, #7c3aed, #8b5cf6);
+
+  background-size: 180% 180%;
+
+  color: #ffffff;
+  font-size: 0.96rem;
+  font-weight: 650;
+  cursor: pointer;
+
+  box-shadow:
+    0 14px 34px rgba(79, 70, 229, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    box-shadow 0.2s ease;
+
+  animation: buttonGradient 7s ease infinite;
+}
+
+.upload-button:hover:not(:disabled) {
+  transform: translateY(-3px);
+
+  box-shadow:
+    0 20px 45px rgba(99, 102, 241, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.upload-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.upload-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.38;
+  box-shadow: none;
+  animation: none;
+}
+
+@keyframes headingGradient {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes buttonGradient {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}

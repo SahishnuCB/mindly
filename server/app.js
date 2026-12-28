@@ -39,7 +39,7 @@ if (process.env.SERVE_CLIENT === "true") {
     const dist = path.resolve(__dirname, "../client/dist");
     const index = path.join(dist, "index.html");
     require("node:fs").accessSync(index);
-    app.get(["/", "/verify-email", "/reset-password"], (_req, res) => {
+    app.get(["/", "/login", "/signup", "/forgot-password", "/verify-email", "/reset-password"], (_req, res) => {
         res.set("Cache-Control", "no-cache");
         res.sendFile(index);
     });

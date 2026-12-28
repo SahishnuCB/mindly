@@ -1,3 +1,5 @@
+import { FaArrowUpFromBracket } from "react-icons/fa6";
+import { FiFileText } from "react-icons/fi";
 import Graph from "./components/graph";
 import { useState, useEffect } from "react";
 import { list, request, pdfBody } from "./services/api";
@@ -48,7 +50,10 @@ export default function Workspace() {
     }
   }
   return (
-    <main>
+    <main className="desk">
+      <h1>
+        My <span>workspaces</span>
+      </h1>
       <form className="bar" onSubmit={save}>
         <select
           aria-label="Workspace"
@@ -75,7 +80,7 @@ export default function Workspace() {
           pattern=".*\S.*"
           required
         />
-        <button disabled={busy} className="primary">
+        <button disabled={busy} className="cinema-primary">
           + Create
         </button>
         {id && (
@@ -85,6 +90,11 @@ export default function Workspace() {
         )}
       </form>
       {error && <p role="alert">{error}</p>}
+      {!id && !busy && !error && (
+        <p className="subtitle">
+          Give your first workspace a name to start connecting your notes.
+        </p>
+      )}
       {id && <Library key={id} path={"/workspaces/" + id} />}
     </main>
   );
@@ -139,14 +149,17 @@ function Library({ path }) {
           <button onClick={() => refresh((n) => n + 1)}>Refresh</button>
         </div>
         <label
-          className="drop"
+          className={file ? "upload-box file-selected" : "upload-box"}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
             if (!busy) choose(e.dataTransfer.files[0]);
           }}
         >
-          {file?.name || "Drop a PDF or browse"}
+          <span className="upload-icon" aria-hidden="true">
+            <FaArrowUpFromBracket />
+          </span>
+          <b>{file?.name || "Drop a PDF or browse"}</b>
           <span>Text or scanned PDF · Under 10 MB</span>
           <input
             type="file"
@@ -158,7 +171,11 @@ function Library({ path }) {
             }}
           />
         </label>
-        <button className="primary" onClick={submit} disabled={!file || busy}>
+        <button
+          className="upload-button"
+          onClick={submit}
+          disabled={!file || busy}
+        >
           {busy ? "Uploading…" : "Upload PDF"}
         </button>
         <p role="status">{upload || error}</p>
@@ -211,7 +228,9 @@ function Document({ doc, path }) {
   }
   return (
     <article>
-      <b>{doc.originalName}</b>
+      <b>
+        <FiFileText aria-hidden="true" /> {doc.originalName}
+      </b>
       <span role="status">
         {doc.job.status === "failed"
           ? failureMessages[doc.job.errorCode] ||

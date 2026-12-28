@@ -1,0 +1,737 @@
+/* Companion layout */
+
+.auth-companion-area {
+    container-type: inline-size;
+}
+
+.auth-bot {
+    --look-x: 0px;
+    --look-y: 0px;
+
+    position: relative;
+    isolation: isolate;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    width: 100%;
+    max-width: 23em;
+
+    padding: 1.6em 0 1.5em;
+
+    font-size: clamp(0.65rem, 4.35cqi, 1.35rem);
+
+    animation: auth-bot-wake 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Subtle background grid */
+
+/* Knowledge orbit paths */
+
+.auth-bot::before,
+.auth-bot::after {
+    content: "";
+
+    position: absolute;
+
+    top: 46%;
+    left: 50%;
+
+    width: min(100%, 23em);
+    height: 12em;
+
+    z-index: -1;
+
+    border-radius: 50%;
+
+    pointer-events: none;
+}
+
+.auth-bot::before {
+    border: 1px solid rgba(183, 164, 245, 0.12);
+
+    transform:
+        translate(-50%, -50%) rotate(-24deg);
+
+    background:
+        radial-gradient(circle,
+            #8d7db5 2px,
+            transparent 3px) center top / 8px 8px no-repeat,
+        radial-gradient(circle,
+            #8d7db5 2px,
+            transparent 3px) center bottom / 8px 8px no-repeat;
+}
+
+.auth-bot::after {
+    border: 1px dashed rgba(183, 164, 245, 0.09);
+
+    transform:
+        translate(-50%, -50%) rotate(24deg);
+}
+
+/* Antenna */
+
+.auth-bot-antenna {
+    position: relative;
+
+    width: 3px;
+    height: 1.3em;
+
+    background: #777080;
+}
+
+.auth-bot-antenna span {
+    position: absolute;
+
+    top: 0;
+    left: 50%;
+
+    width: 0.6em;
+    height: 0.6em;
+
+    border-radius: 50%;
+    background: #b7a4f5;
+
+    transform: translate(-50%, -50%);
+}
+
+/* Head */
+
+.auth-bot-head {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    width: 11.5em;
+    height: 7.8em;
+
+    box-sizing: border-box;
+
+    border: 1px solid #81748f;
+    border-radius: 2.1em;
+
+    background: #292831;
+}
+
+.auth-bot-screen {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 2.25em;
+
+    width: 9.4em;
+    height: 4.5em;
+
+    overflow: hidden;
+
+    border: 1px solid #494451;
+    border-radius: 1.25em;
+
+    background: #111214;
+}
+
+.auth-bot-chin {
+    width: 1.5em;
+    height: 3px;
+
+    margin-top: 0.7em;
+
+    border-radius: 2px;
+    background: #514a5e;
+}
+
+/* Eyes */
+
+.auth-bot-eye {
+    display: block;
+
+    width: 1.05em;
+    height: 1.45em;
+
+    border-radius: 50%;
+    background: #b7a4f5;
+
+    transform: translate(var(--look-x),
+            var(--look-y));
+
+    transition: transform 130ms ease-out;
+
+    animation: auth-bot-blink 6s 2s infinite;
+}
+
+@keyframes auth-bot-blink {
+
+    0%,
+    46%,
+    51%,
+    100% {
+        scale: 1 1;
+    }
+
+    48% {
+        scale: 1 0.1;
+    }
+}
+
+/* Floating materials anchor */
+
+.auth-bot-materials {
+    position: absolute;
+
+    top: calc(50% - 0.45em);
+    left: 50%;
+
+    width: 0;
+    height: 0;
+
+    z-index: 3;
+
+    pointer-events: none;
+}
+
+/* Individual material positioning */
+
+.auth-material {
+    --material-x: var(--idle-x);
+    --material-y: var(--idle-y);
+    --material-rotation: var(--idle-rotation);
+
+    position: absolute;
+
+    top: 0;
+    left: 0;
+
+    width: 3.65em;
+    height: 2.9em;
+
+    transform:
+        translate(-50%, -50%) translate(var(--material-x),
+            var(--material-y)) rotate(var(--material-rotation));
+
+    transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Shared material surface */
+
+.auth-material-art {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    gap: 0.27em;
+
+    box-sizing: border-box;
+
+    width: 100%;
+    height: 100%;
+
+    padding: 0.5em;
+
+    border: 1px solid #726783;
+    border-radius: 0.28em;
+
+    background: #302e39;
+
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+
+    animation: auth-material-float var(--float-duration, 5s) ease-in-out var(--float-delay, 0s) infinite;
+}
+
+.auth-material-mark {
+    display: block;
+
+    width: 1.05em;
+    height: 0.22em;
+
+    border-radius: 2px;
+
+    background: #b7a4f5;
+}
+
+.auth-material-line {
+    display: block;
+
+    width: 100%;
+    height: 1px;
+
+    background: #81798e;
+}
+
+.auth-material-line:nth-of-type(3) {
+    width: 75%;
+}
+
+.auth-material-line:nth-of-type(4) {
+    width: 88%;
+}
+
+.auth-material-detail {
+    display: none;
+}
+
+/* Book */
+
+.auth-material-book {
+    --idle-x: -9.4em;
+    --idle-y: -4.6em;
+    --idle-rotation: -16deg;
+
+    --shield-x: -1.65em;
+    --shield-y: -0.65em;
+    --shield-rotation: -5deg;
+
+    --pull-direction: -1;
+
+    --float-duration: 5.4s;
+    --float-delay: -1.2s;
+
+    z-index: 4;
+}
+
+.auth-material-book .auth-material-art {
+    border-left: 0.38em solid #8774ac;
+
+    background: #393144;
+}
+
+.auth-material-book .auth-material-line {
+    background: #92879f;
+}
+
+.auth-material-book .auth-material-detail {
+    position: absolute;
+
+    display: block;
+
+    top: -1px;
+    right: 0.5em;
+
+    width: 0.35em;
+    height: 0.9em;
+
+    background: #b7a4f5;
+
+    clip-path: polygon(0 0,
+            100% 0,
+            100% 100%,
+            50% 75%,
+            0 100%);
+}
+
+/* PDF document */
+
+.auth-material-document {
+    --idle-x: 9.4em;
+    --idle-y: -4.25em;
+    --idle-rotation: 13deg;
+
+    --shield-x: 1.65em;
+    --shield-y: -0.65em;
+    --shield-rotation: 5deg;
+
+    --pull-direction: 1;
+
+    --float-duration: 6.1s;
+    --float-delay: -3s;
+
+    z-index: 3;
+}
+
+.auth-material-document .auth-material-art {
+    background: #31313b;
+
+    border-color: #898094;
+}
+
+.auth-material-document .auth-material-detail {
+    position: absolute;
+
+    display: block;
+
+    top: 0;
+    right: 0;
+
+    width: 0.8em;
+    height: 0.8em;
+
+    background: #8b7da9;
+
+    clip-path: polygon(0 0,
+            100% 0,
+            100% 100%);
+}
+
+/* Flashcard stack */
+
+.auth-material-flashcards {
+    --idle-x: -9.2em;
+    --idle-y: 5.2em;
+    --idle-rotation: 11deg;
+
+    --shield-x: -1.6em;
+    --shield-y: 0.75em;
+    --shield-rotation: 6deg;
+
+    --pull-direction: -1;
+
+    --float-duration: 5.8s;
+    --float-delay: -2.6s;
+
+    z-index: 2;
+}
+
+.auth-material-flashcards .auth-material-art {
+    border-color: #9f8cc8;
+
+    background: #383246;
+
+    box-shadow:
+        -0.22em 0.27em 0 #272631,
+        -0.4em 0.46em 0 #444050;
+}
+
+.auth-material-flashcards .auth-material-mark {
+    width: 0.75em;
+}
+
+/* Notebook */
+
+.auth-material-notebook {
+    --idle-x: 9.3em;
+    --idle-y: 5.45em;
+    --idle-rotation: -12deg;
+
+    --shield-x: 1.6em;
+    --shield-y: 0.75em;
+    --shield-rotation: -6deg;
+
+    --pull-direction: 1;
+
+    --float-duration: 6.4s;
+    --float-delay: -4.1s;
+
+    z-index: 1;
+}
+
+.auth-material-notebook .auth-material-art {
+    padding-left: 0.8em;
+
+    border-color: #766e87;
+
+    background: #2b2b35;
+}
+
+.auth-material-notebook .auth-material-detail {
+    position: absolute;
+
+    display: block;
+
+    top: 0.25em;
+    bottom: 0.25em;
+    left: 0.1em;
+
+    width: 0.4em;
+
+    background: repeating-linear-gradient(to bottom,
+            #a095b5 0,
+            #a095b5 2px,
+            transparent 2px,
+            transparent 0.45em);
+}
+
+/* Idle floating motion */
+
+@keyframes auth-material-float {
+
+    0%,
+    100% {
+        transform: translateY(0) rotate(-2deg);
+    }
+
+    50% {
+        transform: translateY(-0.32em) rotate(2deg);
+    }
+}
+
+/* Password mode: all materials assemble */
+
+.auth-bot-private .auth-material {
+    --material-x: var(--shield-x);
+    --material-y: var(--shield-y);
+    --material-rotation: var(--shield-rotation);
+}
+
+.auth-bot-private .auth-material-art {
+    animation: none;
+}
+
+.auth-bot-private .auth-bot-eye {
+    animation: none;
+}
+
+/* Neck */
+
+.auth-bot-neck {
+    width: 2.4em;
+    height: 0.55em;
+
+    background: #666071;
+}
+
+/* Body */
+
+.auth-bot-body {
+    position: relative;
+
+    display: grid;
+    place-items: center;
+
+    width: 6.8em;
+    height: 4.1em;
+
+    border: 1px solid #6b6277;
+    border-radius: 1.4em;
+
+    background: #26252c;
+}
+
+.auth-bot-chest {
+    display: grid;
+    place-items: center;
+
+    width: 3em;
+    height: 2.7em;
+
+    border: 1px solid #48414f;
+    border-radius: 0.7em;
+
+    background: #1b1b21;
+}
+
+.auth-bot-chest .brand-symbol {
+    transform: scale(0.8);
+}
+
+/* Extendable robotic arms */
+
+.auth-bot-arm {
+    position: absolute;
+
+    top: 0.55em;
+
+    width: 1.05em;
+    height: 2.6em;
+
+    border: 1px solid #6b6277;
+    border-radius: 0.65em;
+
+    background: #292831;
+
+    transform-origin: 50% 0.35em;
+
+    transition:
+        transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
+        height 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.auth-bot-arm-left {
+    left: -1.1em;
+
+    transform: rotate(13deg);
+}
+
+.auth-bot-arm-right {
+    right: -1.1em;
+
+    transform: rotate(-13deg);
+}
+
+/* Robotic grippers */
+
+.auth-bot-arm::after {
+    content: "";
+
+    position: absolute;
+
+    bottom: -0.15em;
+    left: 50%;
+
+    width: 1.2em;
+    height: 0.8em;
+
+    border: 1px solid #9789ab;
+    border-radius: 0.35em;
+
+    background: #393340;
+
+    opacity: 0;
+
+    transform: translateX(-50%);
+
+    transition: opacity 150ms ease;
+}
+
+/* Mischievous interactions */
+
+@media (prefers-reduced-motion: no-preference) {
+
+    /* Reach up towards the materials */
+
+    .auth-bot-private[data-mischief] .auth-bot-arm {
+        height: 6.1em;
+
+        z-index: 5;
+    }
+
+    .auth-bot-private[data-mischief] .auth-bot-arm::after {
+        opacity: 1;
+    }
+
+    .auth-bot-private[data-mischief] .auth-bot-arm-left {
+        transform: rotate(-162deg);
+    }
+
+    .auth-bot-private[data-mischief] .auth-bot-arm-right {
+        transform: rotate(162deg);
+    }
+
+    /* Failed attempt:
+       the shield moves but the eyes stay covered */
+
+    .auth-bot-private[data-mischief="tug"] .auth-material {
+        --material-x: calc(var(--shield-x) + var(--pull-direction) * 0.4em);
+
+        --material-rotation: calc(var(--shield-rotation) + var(--pull-direction) * 5deg);
+    }
+
+    /* Successful attempt:
+       the two halves separate briefly */
+
+    .auth-bot-private[data-mischief="peek"] .auth-material {
+        --material-x: calc(var(--pull-direction) * 4.8em);
+
+        --material-rotation: calc(var(--shield-rotation) + var(--pull-direction) * 14deg);
+    }
+
+    .auth-bot-private[data-mischief="peek"] .auth-bot-arm-left {
+        transform: rotate(170deg);
+    }
+
+    .auth-bot-private[data-mischief="peek"] .auth-bot-arm-right {
+        transform: rotate(-170deg);
+    }
+
+    .auth-bot-private[data-mischief="peek"] .auth-bot-eye {
+        transform: translate(6px, -2px);
+    }
+}
+
+/* Feet */
+
+.auth-bot-feet {
+    display: flex;
+    justify-content: center;
+
+    gap: 1.6em;
+
+    margin-top: 0.15em;
+}
+
+.auth-bot-feet span {
+    width: 1.65em;
+    height: 0.55em;
+
+    border-radius: 0.3em 0.3em 0.15em 0.15em;
+
+    background: #55505d;
+}
+
+/* Ground shadow */
+
+.auth-bot-shadow {
+    position: absolute;
+
+    bottom: 0;
+    left: 50%;
+
+    width: 8em;
+    height: 0.5em;
+
+    border-radius: 50%;
+
+    background: #08090b;
+
+    opacity: 0.6;
+
+    transform: translateX(-50%);
+}
+
+/* Entrance animation */
+
+@keyframes auth-bot-wake {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Compact desktop screens */
+
+@media (max-height: 700px) {
+    .auth-bot {
+        font-size: clamp(0.65rem, 4.85cqi, 0.9rem);
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 760px) {
+    .auth-bot {
+        font-size: clamp(0.6rem, 4.85cqi, 0.78rem);
+    }
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .auth-bot,
+    .auth-bot-eye,
+    .auth-material-art {
+        animation: none;
+    }
+
+    .auth-bot-eye,
+    .auth-material,
+    .auth-bot-arm,
+    .auth-bot-arm::after {
+        transition: none;
+    }
+}
+
+@container (max-width: 290px) {
+
+    .auth-material-book,
+    .auth-material-flashcards {
+        --idle-x: -8em;
+    }
+
+    .auth-material-document,
+    .auth-material-notebook {
+        --idle-x: 8em;
+    }
+}

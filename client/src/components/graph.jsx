@@ -67,7 +67,8 @@ function Explorer({ graph: { nodes, edges }, path }) {
   return (
     <>
       <p>
-        {nodes.length} concepts · {edges.length} relationships
+        {nodes.length} {nodes.length === 1 ? "concept" : "concepts"} ·{" "}
+        {edges.length} {edges.length === 1 ? "relationship" : "relationships"}
       </p>
       <div className="bar">
         <input
@@ -94,14 +95,16 @@ function Explorer({ graph: { nodes, edges }, path }) {
           ))}
         </select>
       </div>
-      <div className="map">
+      <div className="map preview-graph">
         <button
-          className="hub"
+          className="hub preview-node central"
           aria-pressed={!selected}
           onClick={() => inspect(null)}
         >
           {focus.name}
-          <span>{focus.frequency} mentions</span>
+          <span>
+            {focus.frequency} {focus.frequency === 1 ? "mention" : "mentions"}
+          </span>
         </button>
         <div>
           {links.length === 0 && (
@@ -122,7 +125,9 @@ function Explorer({ graph: { nodes, edges }, path }) {
                   {edge.type.replaceAll("_", " ")}
                   {outgoing ? " →" : " ←"}
                 </button>
-                <button onClick={() => open(other)}>{other.name}</button>
+                <button className="preview-node" onClick={() => open(other)}>
+                  {other.name}
+                </button>
               </div>
             );
           })}
@@ -191,7 +196,8 @@ function Evidence({ url }) {
     <>
       {data.sources.map((s) => (
         <article key={s.documentId}>
-          <b>{s.originalName}</b> · Pages {s.pages.join(", ")}
+          <b>{s.originalName}</b> · {s.pages.length === 1 ? "Page" : "Pages"}{" "}
+          {s.pages.join(", ")}
           {s.evidence.map((item) => (
             <blockquote key={item.pageNumber + "-" + item.startOffset}>
               {item.quote}

@@ -574,6 +574,18 @@ test(
                 relationshipId: edges.rows[0].id,
             });
 
+            const { remove } = require("../services/libraryService");
+            await remove(userIds[0], idA, documentB.documentId);
+            assert.deepEqual(await readConcepts(idA), initialConcepts);
+            const remaining = await pool.query(
+                "SELECT relationship_id FROM document_relationship_sources WHERE workspace_id=$1", [idA]);
+            assert.deepEqual(remaining.rows, [{ relationship_id: edges.rows[0].id }]);
+            await remove(userIds[0], idA, documentA.documentId);
+            for (const table of ["workspace_relationships", "workspace_concepts"]) {
+                assert.equal((await pool.query("SELECT id FROM " + table + " WHERE workspace_id=$1", [idA])).rowCount, 0);
+            }
+            assert.deepEqual(await readConcepts(idB), separate);
+
         } finally {
             await pool.query(
                 `

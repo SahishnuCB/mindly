@@ -1,10 +1,10 @@
 .landing-preview {
     min-width: 0;
     overflow: hidden;
-    background: #17181b;
-    border: 1px solid #303238;
-    border-radius: 12px;
-    box-shadow: 0 20px 55px rgb(0 0 0 / 18%);
+    background: var(--preview);
+    border: 1px solid var(--preview-border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--panel-shadow);
 }
 
 .preview-header {
@@ -47,7 +47,7 @@
     display: flex;
     gap: 22px;
     padding: 0 22px;
-    border-bottom: 1px solid #303238;
+    border-bottom: 1px solid var(--preview-border);
 }
 
 .preview-toolbar button {
@@ -60,11 +60,11 @@
     background: transparent;
     font-size: 0.82rem;
     cursor: pointer;
-    transition: color 160ms ease;
+    transition: color var(--transition-field);
 }
 
 .preview-toolbar button.active {
-    color: #c3b6fa;
+    color: var(--link);
 }
 
 .preview-toolbar button.active::after {
@@ -73,7 +73,7 @@
     left: 0;
     right: 0;
     height: 2px;
-    background: #a99afa;
+    background: var(--selected-border);
     content: "";
 }
 
@@ -86,9 +86,9 @@
     width: 100%;
     aspect-ratio: 1.7;
     overflow: hidden;
-    background-color: #141518;
+    background-color: var(--graph);
     background-image:
-        radial-gradient(#34363b 0.65px, transparent 0.65px);
+        radial-gradient(var(--graph-dot) 0.65px, transparent 0.65px);
     background-size: 18px 18px;
     background-position: center;
 }
@@ -102,7 +102,7 @@
 }
 
 .preview-edge.active {
-    background: #756b96;
+    background: var(--edge);
 }
 
 .preview-node {
@@ -111,10 +111,10 @@
     max-width: 36%;
     padding: 10px 13px;
     transform: translate(-50%, -50%);
-    border: 1px solid #3b3d44;
-    border-radius: 7px;
-    color: #d5d6dc;
-    background: #222329;
+    border: 1px solid var(--node-border);
+    border-radius: var(--radius-node);
+    color: var(--node-text);
+    background: var(--node);
     font-size: 0.76rem;
     font-weight: 500;
     line-height: 1.3;
@@ -122,14 +122,14 @@
     white-space: normal;
     cursor: pointer;
     transition:
-        border-color 160ms ease,
-        background 160ms ease,
-        color 160ms ease;
+        border-color var(--transition-field),
+        background var(--transition-field),
+        color var(--transition-field);
 }
 
 .preview-node:hover {
-    border-color: #8a7fae;
-    background: #2c2b35;
+    border-color: var(--node-hover-border);
+    background: var(--node-hover);
 }
 
 .preview-node.central {
@@ -137,15 +137,15 @@
 }
 
 .preview-node.selected {
-    color: #e3dbff;
-    background: #302c40;
-    border-color: #a99afa;
+    color: var(--selected-text);
+    background: var(--selected);
+    border-color: var(--selected-border);
 }
 
 .preview-detail {
     min-height: 98px;
     padding: 18px 22px;
-    border-top: 1px solid #303238;
+    border-top: 1px solid var(--preview-border);
 }
 
 .preview-detail h3 {
@@ -175,8 +175,8 @@
     aspect-ratio: 1.7;
     min-height: 220px;
     padding: 24px;
-    background: #1d1e22;
-    border: 1px solid #35373d;
+    background: var(--inset);
+    border: 1px solid var(--inset-border);
     border-radius: 8px;
 }
 
@@ -217,10 +217,10 @@
     width: 34px;
     height: 34px;
     place-items: center;
-    background: #222329;
+    background: var(--node);
     border: 1px solid #383a41;
     border-radius: 5px;
-    color: #d5d6dc;
+    color: var(--node-text);
     cursor: pointer;
 }
 

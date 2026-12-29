@@ -1,3 +1,4 @@
+import { SiteHeader } from "../components/Theme";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { FiArrowLeft } from "react-icons/fi";
@@ -43,45 +44,26 @@ export default function LandingPage() {
 
       {/* Navigation */}
 
-      <header className="polish-header">
-        <div className="polish-header-inner">
-
+      <SiteHeader onHome={() => changeView("overview")}>
+        <nav
+          className="polish-nav"
+          aria-label="Main navigation"
+        >
           <Link
-            className="brand"
-            to="/"
-            aria-label="Mindly home"
-            onClick={() => changeView("overview")}
+            className="polish-login"
+            to="/login"
           >
-            <span className="brand-symbol" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-
-            <span>mindly</span>
+            Log in
           </Link>
 
-          <nav
-            className="polish-nav"
-            aria-label="Main navigation"
+          <Link
+            className="polish-signup"
+            to="/signup"
           >
-            <Link
-              className="polish-login"
-              to="/login"
-            >
-              Log in
-            </Link>
-
-            <Link
-              className="polish-signup"
-              to="/signup"
-            >
-              Get started
-            </Link>
-          </nav>
-
-        </div>
-      </header>
+            Get started
+          </Link>
+        </nav>
+      </SiteHeader>
 
       <main className="cinema-main">
 

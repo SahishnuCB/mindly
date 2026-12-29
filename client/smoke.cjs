@@ -103,6 +103,15 @@ async function smoke() {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload();
     await page.locator(".cinema-hero").waitFor();
+    const style = (selector, property) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((element, key) => getComputedStyle(element)[key], property);
+    const accent = await style(".cinema-copy h1 span", "color");
+    const headingFont = await style(".cinema-copy h1", "fontFamily");
+    const headerBorder = await style(".polish-header", "borderBottomColor");
+    const mask = await style(".network-center-mask", "opacity");
     await expect(page.locator(".mindly-intro")).toHaveCount(0);
     await expect(page.locator(".network-line").first()).toHaveCSS(
       "animation-name",
@@ -120,6 +129,13 @@ async function smoke() {
     await page.getByLabel("Full name").waitFor();
     await page.reload();
     await page.getByLabel("Full name").fill("Reader");
+    const canvas = await style(".auth-page", "background");
+    const radius = await style(".auth-panel", "borderRadius");
+    const field = await style(
+      ".auth-form input[type=email]",
+      "backgroundColor",
+    );
+    const control = await style(".auth-submit", "borderRadius");
     await fill();
     await expect(page.locator(".auth-bot-private")).toBeVisible();
     await page.locator("[name=confirmPassword]").fill("mismatch");
@@ -155,8 +171,14 @@ async function smoke() {
     stopMailer = startMailer(pool);
     await expect.poll(() => mail.messages.length, { timeout: 15000 }).toBe(1);
     await page.getByRole("link", { name: "Log in" }).click();
+    await page.getByRole("heading", { name: "Welcome back" }).waitFor();
     await fill();
+    const pendingLogin = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/auth/login") && r.request().method() === "POST",
+    );
     await button("Log in").click();
+    assert.equal((await pendingLogin).status(), 403);
     await page.getByText("Verify your email before you log in.").waitFor();
     await button("Resend verification email").click();
     await page.getByText(/a new link is on its way/).waitFor();
@@ -166,8 +188,24 @@ async function smoke() {
     await page.locator("[name=password]").fill(password);
     assert.equal(page.url(), origin + "/");
     await button("Verify email").click();
-    await button("Sign out").waitFor();
+    const account = page.locator(".account summary");
+    const tab = (name) => page.getByRole("link", { name, exact: true });
+    const snapshot = async (name) => {
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      if (process.env.MINDLY_UI_REVIEW)
+        await page.screenshot({
+          path: path.join(process.env.MINDLY_UI_REVIEW, name + ".png"),
+          fullPage: true,
+          animations: "disabled",
+        });
+    };
+    await account.waitFor();
     await page.reload();
+    await account.click();
     await button("Sign out").click();
     await page.locator(".cinema-hero").waitFor();
     await page.goto(mail.messages[0]);
@@ -191,13 +229,40 @@ async function smoke() {
     await page.getByText(/Password reset successfully/).waitFor();
     await fill();
     await button("Log in").click();
-    await page.getByPlaceholder("Workspace name").fill("Research");
+    await button("Create Workspace").waitFor();
+    await snapshot("empty");
+    await button("Create Workspace").click();
+    await page.getByLabel("Workspace name", { exact: true }).fill("Research");
     const cookie = (await page.context().cookies()).find(
       (item) => item.name === "__Host-mindly_session",
     );
     assert.ok(cookie?.secure && cookie.httpOnly && cookie.sameSite === "Lax");
     await expect.poll(() => mail.messages.length).toBe(4);
-    await button("+ Create").click();
+    await button("Create workspace").click();
+    await page.locator(".upload-box").waitFor();
+    await expect(page.locator(".workspace")).toHaveCSS(
+      "background-color",
+      "rgb(17, 18, 20)",
+    );
+    assert.equal(await style(".workspace", "background"), canvas);
+    assert.equal(
+      await style(".polish-header", "borderBottomColor"),
+      headerBorder,
+    );
+    assert.equal(await style(".network-center-mask", "opacity"), mask);
+    assert.equal(await style(".desk h1", "fontFamily"), headingFont);
+    assert.equal(await style(".tab-row a[aria-current]", "color"), accent);
+    assert.equal(await style(".top-search input", "backgroundColor"), field);
+    assert.equal(await style(".upload-box", "borderRadius"), radius);
+    assert.equal(await style(".upload-button", "borderRadius"), control);
+    assert.equal(await style(".upload-button", "backgroundColor"), accent);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(page.locator(".network-line").first()).toHaveCSS(
+      "animation-name",
+      "none",
+    );
+    await expect(page.locator(".desk")).toHaveCSS("animation-name", "none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     const python = path.resolve(
       __dirname,
       "../worker/.venv",
@@ -221,14 +286,100 @@ sys.stdout.buffer.write(doc.tobytes(deflate=True))
 `,
       scan ? "scan" : "native",
     ]);
-    await page.locator("[type=file]").setInputFiles({
+    const paper = {
       name: "paper.pdf",
       mimeType: "application/pdf",
       buffer,
+    };
+    await page
+      .locator("[type=file]")
+      .setInputFiles([
+        { ...paper, name: "duplicate.pdf" },
+        { ...paper, name: "bad.pdf", buffer: Buffer.from("Invalid content") },
+        paper,
+      ]);
+    let transient = true;
+    await page.route("**/documents", (route) => {
+      if (transient && route.request().method() === "POST") {
+        transient = false;
+        return route.fulfill({
+          status: 503,
+          json: { message: "Temporary failure" },
+        });
+      }
+      return route.fallback();
     });
-    const response = page.waitForResponse((r) => r.status() === 202);
-    await button("Upload PDF").click();
-    await response;
+    await button("Upload 3 PDFs").click();
+    await page.getByText("1 of 3 uploaded · 2 unsuccessful").waitFor();
+    await page.getByText("Temporary failure").waitFor();
+    await button("Upload remaining (1)").click();
+    await page.getByText(/already exists in the workspace/).waitFor();
+    await page.getByText(/valid PDF header/).waitFor();
+    await expect(page.locator(".batch li")).toHaveCount(2);
+    await expect(page.locator(".batch")).not.toContainText("paper.pdf");
+    await expect(page.locator(".batch")).toContainText("duplicate.pdf");
+    await button("Clear list").click();
+    await page.locator(".upload-box").evaluate((element, data) => {
+      const transfer = new DataTransfer();
+      for (const filename of ["second.pdf", "copy.pdf"]) {
+        transfer.items.add(
+          new File([new Uint8Array(data), "\n"], filename, {
+            type: "application/pdf",
+          }),
+        );
+      }
+      element.dispatchEvent(
+        new DragEvent("drop", { bubbles: true, dataTransfer: transfer }),
+      );
+    }, Array.from(buffer));
+    await button("Upload 2 PDFs").click();
+    await page.getByText("1 of 2 uploaded · 1 unsuccessful").waitFor();
+    await expect(page.locator(".batch li")).toHaveCount(1);
+    await expect(page.locator(".batch")).toContainText("copy.pdf");
+    await button("Clear list").click();
+    const second = page
+      .locator(".documents article")
+      .filter({ hasText: "second.pdf" });
+    await second.locator("summary").click();
+    await second.getByRole("button", { name: "Delete" }).click();
+    await button("Cancel").click();
+    await second.locator("summary").click();
+    await second.getByRole("button", { name: "Delete" }).click();
+    await button("Delete document").click();
+    await expect(second).toHaveCount(0);
+    await pool.query(
+      "UPDATE document_jobs SET status='failed', finished_at=now(), error_code='EXTRACTION_TIMEOUT'",
+    );
+    await button("Refresh").click();
+    await page.getByText(/Processing timed out/).waitFor();
+    await page.locator(".documents summary").click();
+    await button("Retry").click();
+    await page.getByText("Queued for processing", { exact: true }).waitFor();
+    // Generate fresh, blank PDFs locally. Only the page counts matter.
+    const longPdfs = [301, 565].map((count) => ({
+      ...paper,
+      name: "long-" + count + ".pdf",
+      buffer: execFileSync(python, [
+        "-c",
+        `
+import pymupdf,sys
+doc=pymupdf.open()
+for _ in range(int(sys.argv[1])):
+    doc.new_page()
+sys.stdout.buffer.write(doc.tobytes(deflate=True))
+`,
+        String(count),
+      ]),
+    }));
+    await page.locator("[type=file]").setInputFiles(longPdfs);
+    await button("Upload 2 PDFs").click();
+    await page
+      .getByText("2 of 2 uploaded. Check processing status below.")
+      .waitFor();
+    await expect(page.locator(".batch ul")).toHaveCount(0);
+    await expect(page.locator(".file-row .queued")).toHaveCount(3);
+    await button("Dismiss").click();
+    await expect(page.locator(".batch")).toHaveCount(0);
     worker = spawn(process.execPath, ["workers/documentWorker.js"], {
       cwd: path.resolve(__dirname, "../server"),
       windowsHide: true,
@@ -236,12 +387,34 @@ sys.stdout.buffer.write(doc.tobytes(deflate=True))
     });
     await button("Summary").click({ timeout: 140000 });
     await page.getByText(/1 page ·/).waitFor();
+    await expect(page.getByText("Processed", { exact: true })).toHaveCount(1);
+    await expect(
+      page.getByText("Processing failed", { exact: true }),
+    ).toHaveCount(2, { timeout: 30000 });
+    await expect(page.getByText(/exceeds the 300-page limit/)).toHaveCount(2);
+    await snapshot("processing-results");
+    await page.setViewportSize({ width: 320, height: 800 });
+    await snapshot("processing-results-mobile");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const fixture of longPdfs) {
+      const row = page.locator(".file-row").filter({ hasText: fixture.name });
+      await row.locator("summary").click();
+      await row.getByRole("button", { name: "Delete" }).click();
+      await button("Delete document").click();
+      await expect(row).toHaveCount(0);
+    }
     if (scan) {
       await page.getByText("OCR pages · 1").waitFor();
+    }
+    await snapshot("documents");
+    await page.getByLabel("Search documents").fill("no-match");
+    await page.getByText(/No PDFs match/).waitFor();
+    await page.getByLabel("Search documents").clear();
+    await tab("Knowledge Graph").click();
+    if (scan)
       await expect(page.locator("blockquote").first()).toContainText(
         "Verify against the scan",
       );
-    }
     await page.getByRole("button", { name: /uses/ }).click();
     await expect(
       page.getByRole("heading", { name: /Sources.*uses/ }),
@@ -255,8 +428,15 @@ sys.stdout.buffer.write(doc.tobytes(deflate=True))
       );
     else
       await expect(page.locator("blockquote").first()).not.toContainText("OCR");
-    for (const width of [1280, 375]) {
+    for (const width of [1280, 320, 375]) {
       await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page
+        .getByRole("heading", { name: "Concept graph" })
+        .scrollIntoViewIfNeeded();
+      await expect(
+        page.getByRole("heading", { name: "Concept graph" }),
+      ).toBeInViewport();
       if (process.env.MINDLY_UI_REVIEW)
         await page.screenshot({
           path: path.join(
@@ -284,10 +464,82 @@ sys.stdout.buffer.write(doc.tobytes(deflate=True))
       await require("./restore.cjs")(pool, schema, directory);
     }
     await page.reload();
+    await expect(page.locator(".hub")).toBeVisible();
+    await tab("Documents").click();
     await button("Summary").waitFor();
-    await page.getByPlaceholder("Workspace name").fill("Systems");
-    await button("Rename selected").click();
-    await expect(page.getByRole("option", { name: "Systems" })).toHaveCount(1);
+    await snapshot("documents-mobile");
+    await page.getByLabel("Actions for Research").click();
+    await button("Rename workspace").click();
+    await expect(page.getByRole("dialog")).toHaveCSS("border-radius", radius);
+    await expect(page.getByLabel("New workspace name")).toBeFocused();
+    await page.getByLabel("New workspace name").fill("Systems");
+    await button("Save changes").click();
+    await page.getByRole("heading", { name: "Systems" }).waitFor();
+    await page.locator(".documents summary").click();
+    await button("Rename").click();
+    await page.getByLabel("New document name").fill("Lecture");
+    await button("Save changes").click();
+    await page.locator(".documents").getByText("Lecture.pdf").waitFor();
+    if (worker) {
+      const accepted = page.waitForResponse(
+        (r) => r.url().endsWith("/reprocess") && r.status() === 202,
+      );
+      await page.locator(".documents summary").click();
+      await button("Reprocess").click();
+      await accepted;
+      await page
+        .locator(".documents article")
+        .getByText(/queued|processing/i)
+        .waitFor();
+      await button("Summary").waitFor({ timeout: 140000 });
+      await tab("Knowledge Graph").click();
+      await expect(page.getByText(/2 concepts · 1 relationship/)).toBeVisible();
+    }
+    await button("Open navigation").click();
+    await page.getByRole("dialog").getByText("New Workspace").click();
+    await page
+      .getByLabel("Workspace name", { exact: true })
+      .fill("Other notes");
+    await button("Create workspace").click();
+    await page.getByRole("heading", { name: "Other notes" }).waitFor();
+    await tab("Workspaces").click();
+    await expect(button("New Workspace")).toBeVisible();
+    const cards = page.locator(".space-entry");
+    await expect(cards).toHaveCount(2);
+    await snapshot("library-mobile");
+    await button("List view").click();
+    await expect(page.locator(".list .space-entry")).toHaveCount(2);
+    await snapshot("list-mobile");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await snapshot("list");
+    await button("New Workspace").click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page
+      .getByRole("navigation", { name: "Workspace navigation" })
+      .getByText("Systems")
+      .click();
+    await page.getByRole("heading", { name: "Systems" }).waitFor();
+    await tab("All workspaces").click();
+    await button("Grid view").click();
+    await snapshot("library");
+    await page.getByLabel("Search workspaces").fill("SYS");
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText("1 PDF");
+    await expect(cards.first().locator("time")).toHaveCount(1);
+    await cards.first().locator("a").click();
+    await page.locator(".documents").getByText("Lecture.pdf").waitFor();
+    await page.goBack();
+    await page.getByLabel("Search workspaces").clear();
+    await page.getByLabel("Actions for Systems").click();
+    await button("Delete workspace").click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Delete workspace" })
+      .click();
+    await expect(cards).toHaveCount(1);
+    assert.equal((await pool.query("SELECT id FROM documents")).rowCount, 0);
+    await account.click();
     await button("Sign out").click();
     await page.getByRole("link", { name: "Log in" }).waitFor();
     console.log("Browser, API, PDF extraction and evidence checks passed");

@@ -2,6 +2,18 @@
 
 Mindly turns English PDFs into searchable concept graphs. Choose a workspace, upload a paper and select a concept to explore its neighbors. Select an arrow to see the passages supporting that relationship. Relationships are inferred from language and can be wrong.
 
+## Managing a library
+
+Open All workspaces to search by name or switch between cards and a list. Select New Workspace to create one. Use the three-dot menu on a card or beside the workspace name to rename or delete it. The sidebar also links to recently updated workspaces. On mobile, open the navigation menu beside the Mindly logo. Sign out from the account menu.
+
+Select a workspace to open Documents. Use the breadcrumb to return to the library or open Knowledge Graph to explore concepts and sources. The search field filters the current view by workspace, document or concept name. Both workspace views have their own URLs and support browser history.
+
+Choose or drop several PDFs in Documents, then upload. Files are submitted individually and checked for identical content in that workspace. Successful transfers collapse into a dismissible count. Failed and unsent items stay visible. Clear list dismisses those results without removing uploaded documents. Use Upload remaining for temporary failures or after waiting for the rate limit to reset.
+
+Uploaded means the PDF was stored and queued. Wait for **Processed** before using the graph. If processing fails, read the guidance below the filename. A PDF can fit under the upload size limit and still exceed the worker’s 300-page limit. Split long books into smaller chapters and upload them to the same workspace. The worker checks page count before reading text or running OCR to bound processing work. Text, sentence, timeout and output limits still apply to each part.
+
+Each PDF shows its processing state. Open its three-dot menu to rename, delete, retry a failure or reprocess a completed file. Uploads, retries and reprocessing share a budget of 20 requests per user per 15 minutes. Reprocessing keeps previous graph evidence until a successful replacement. Deletion requires confirmation and is blocked during active processing. Deleting a workspace removes its documents. After a cleanup warning or interrupted deletion, run the document audit described in docs/operations.md to check for unregistered private files.
+
 ## Local setup
 
 Tested on Windows with Node 24, npm, Python 3.14 and PostgreSQL. Install PostgreSQL with psql and start a local SMTP catcher such as Mailpit on 127.0.0.1 port 1025. Use a dedicated local database and role with permission to create tables. From the repository root in PowerShell on a fresh checkout run

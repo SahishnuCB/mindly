@@ -36,7 +36,8 @@ async function listWorkspaces(ownerId, options) {
 
     const result = await pool.query(
         `
-        SELECT ${WORKSPACE_FIELDS}
+        SELECT ${WORKSPACE_FIELDS},
+            (SELECT count(*)::int FROM documents d WHERE d.workspace_id=workspaces.id) AS "documentCount"
         FROM workspaces
         WHERE owner_id = $1
         ORDER BY updated_at DESC, id ASC

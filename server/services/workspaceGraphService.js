@@ -258,10 +258,27 @@ async function persistDocumentGraph(
         throw new Error("Relationship projection incomplete.");
     }
 
+    await pruneGraph(client, workspaceId);
     return {
         concepts: conceptSources.rowCount,
         relationships: relationshipSources.rowCount,
     };
+}
+
+// Called under the workspace lock after deletion or successful replacement.
+async function pruneGraph(db, workspaceId) {
+    await db.query(`
+        DELETE FROM workspace_relationships r WHERE r.workspace_id=$1 AND NOT EXISTS (
+            SELECT 1 FROM document_relationship_sources s
+            WHERE s.workspace_id=$1 AND s.relationship_id=r.id
+        )
+    `, [workspaceId]);
+    await db.query(`
+        DELETE FROM workspace_concepts c WHERE c.workspace_id=$1 AND NOT EXISTS (
+            SELECT 1 FROM document_concept_sources s
+            WHERE s.workspace_id=$1 AND s.concept_id=c.id
+        )
+    `, [workspaceId]);
 }
 
 async function getWorkspaceGraph(ownerId, workspaceId) {
@@ -504,6 +521,7 @@ async function getGraphSources(
 }
 
 module.exports = {
+    pruneGraph,
     persistDocumentGraph,
     getWorkspaceGraph,
     getGraphSources,

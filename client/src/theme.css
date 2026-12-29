@@ -1,0 +1,108 @@
+/* Approved post-intro landing, example and authentication palette. */
+:root {
+  --canvas: #111214;
+  --text: #f1f0f4;
+  --muted: #a4a3ad;
+  --secondary: #b6b3c0;
+  --divider: #292a2e;
+  --accent: #b7a4f5;
+  --accent-hover: #c9b9fc;
+  --on-accent: #17141f;
+  --surface: #18191c;
+  --surface-border: #303137;
+  --preview: #17181b;
+  --preview-border: #303238;
+  --field-border: #383941;
+  --field: #202125;
+  --placeholder: #85838e;
+  --field-focus: #24232a;
+  --label: #dedde5;
+  --link: #c3b6fa;
+  --selected-border: #a99afa;
+  --selected: #302c40;
+  --selected-text: #e3dbff;
+  --node: #222329;
+  --node-border: #3b3d44;
+  --node-text: #d5d6dc;
+  --node-hover-border: #8a7fae;
+  --node-hover: #2c2b35;
+  --edge: #756b96;
+  --graph: #141518;
+  --graph-dot: #34363b;
+  --inset: #1d1e22;
+  --inset-border: #35373d;
+  --error: #fecaca;
+
+  --font-body: "DM Sans", sans-serif;
+  --font-heading: Manrope, system-ui, sans-serif;
+  --radius-control: 6px;
+  --radius-node: 7px;
+  --radius-panel: 12px;
+  --gutter: clamp(24px, 4vw, 64px);
+  --gap: 12px;
+  --panel-padding: clamp(16px, 2vw, 24px);
+  --panel-shadow: 0 20px 55px rgb(0 0 0 / 18%);
+  --glass: rgb(24 25 28 / 94%);
+  --blur: blur(12px);
+  --transition: 180ms ease;
+  --transition-field: 160ms ease;
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --page-glow:
+    radial-gradient(
+      ellipse at 32% 52%,
+      rgba(183, 164, 245, 0.055),
+      transparent 48%
+    ),
+    var(--canvas);
+}
+
+/* Primary action */
+
+.cinema-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+
+  padding: 14px 22px;
+
+  border-radius: var(--radius-control);
+  background: var(--accent);
+
+  color: var(--on-accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  transition:
+    background var(--transition),
+    transform var(--transition);
+}
+
+.cinema-primary:hover {
+  background: var(--accent-hover);
+  transform: translateY(-2px);
+}
+
+.cinema-primary:disabled {
+  background: var(--accent);
+  transform: none;
+}
+
+.surface {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-panel);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  color: var(--text);
+  padding: var(--panel-padding);
+  box-shadow: var(--panel-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinema-primary:hover {
+    transform: none;
+  }
+}

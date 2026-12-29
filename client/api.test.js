@@ -1,6 +1,36 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pdfBody, list, request } from "./src/services/api.js";
+import {
+  processingLabel,
+  processingFailure,
+} from "./src/services/processing.js";
+
+test("job labels distinguish uploaded documents from finished extractions", () => {
+  assert.equal(processingLabel({ status: "queued" }), "Queued for processing");
+  assert.equal(
+    processingLabel({ status: "queued", errorCode: "EXTRACTOR_CRASHED" }),
+    "Retry queued",
+  );
+  assert.equal(processingLabel({ status: "processing" }), "Processing…");
+  assert.equal(processingLabel({ status: "failed" }), "Processing failed");
+  assert.equal(processingLabel({ status: "completed" }), "Processed");
+});
+
+test("processing guidance explains limits and handles unfamiliar codes safely", () => {
+  assert.match(
+    processingFailure("PAGE_LIMIT_EXCEEDED"),
+    /300-page limit.*Split/,
+  );
+  assert.match(processingFailure("TEXT_LIMIT_EXCEEDED"), /50,000.*1,000,000/);
+  assert.match(processingFailure("SENTENCE_LIMIT_EXCEEDED"), /25,000.*20,000/);
+  assert.match(processingFailure("EXTRACTION_TIMEOUT"), /120 seconds/);
+  assert.match(processingFailure("JOB_LEASE_EXPIRED"), /worker.*retry/);
+  assert.match(processingFailure("OCR_UNAVAILABLE"), /OCR data/);
+  for (const code of [null, "toString", "unrecognized"]) {
+    assert.match(processingFailure(code), /without a known cause/);
+  }
+});
 
 test("PDF multipart field and limits", () => {
   const file = new File(["pdf"], "paper.PDF", { type: "application/pdf" });

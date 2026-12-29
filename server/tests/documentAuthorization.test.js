@@ -17,6 +17,7 @@ const {
 } = require("../config/documentStorage");
 
 const localTestAllowed =
+    /^-c search_path=test_[a-f0-9]{32}$/.test(process.env.PGOPTIONS || "") &&
     process.env.MINDLY_RUN_LOCAL_DB_TESTS === "1" &&
     process.env.NODE_ENV !== "production" &&
     ["localhost", "127.0.0.1"].includes(process.env.PGHOST);
@@ -436,6 +437,52 @@ test(
             );
 
             assert.equal(anonymousExtraction.status, 401);
+
+            const workspacePath = "/api/workspaces/" + workspaceA.data.workspace.id;
+            const owner = (route, method, json) => request(route, { cookie: loginA.cookie, method, json });
+            for (const [route, method, json] of [
+                [workspacePath, "DELETE"], [documentPath, "DELETE"],
+                [documentPath, "PATCH", { name: "Changed" }],
+                [documentPath + "/retry", "POST"], [documentPath + "/reprocess", "POST"],
+            ]) {
+                assert.equal((await request(route, { method, json })).status, 401);
+                assert.equal((await request(route, { method, json, cookie: loginB.cookie })).status, 404);
+                assert.equal((await request(route, { method, json, cookie: loginA.cookie,
+                    origin: "https://untrusted.example" })).status, 403);
+            }
+            assert.equal((await request(documentsB + "/" + document.id, {
+                method: "DELETE", cookie: loginB.cookie,
+            })).status, 404);
+            assert.equal((await owner(documentsA + "/bad-id", "DELETE")).status, 400);
+            for (const name of ["  ", "../test", "x".repeat(254), ".pdf"]) {
+                assert.equal((await owner(documentPath, "PATCH", {name})).status, 400);
+            }
+            assert.equal((await owner(documentPath, "PATCH", { name: "Notes" })).status, 200);
+            assert.equal((await owner(documentPath, "GET")).data.document.originalName, "Notes.pdf");
+            assert.deepEqual(await storedFiles(), filesAfterUpload);
+            assert.equal((await owner(documentPath + "/retry", "POST")).status, 409);
+            const races = await Promise.all([1,2].map(() => owner(documentPath + "/reprocess", "POST")));
+            assert.deepEqual(races.map(r => r.status).sort(), [202,409]);
+            const jobs = require("../services/documentJobService");
+            const job = await jobs.claimNextJob();
+            assert.equal(job.documentId, document.id);
+            assert.equal((await owner(documentPath, "DELETE")).status, 409);
+            assert.equal((await owner(workspacePath, "DELETE")).status, 409);
+            await jobs.failJob(job.jobId, job.leaseToken, "EXTRACTION_TIMEOUT", false);
+            assert.equal((await owner(documentPath + "/retry", "POST")).status, 202);
+            const retried = (await owner(documentPath, "GET")).data.document.job;
+            assert.equal(retried.status, "queued");
+            assert.equal(retried.attemptCount, 0);
+            assert.equal(retried.errorCode, null);
+            assert.equal((await owner(documentPath, "DELETE")).status, 200);
+            assert.equal((await owner(documentPath, "DELETE")).status, 404);
+            assert.deepEqual(await storedFiles(), initialFiles);
+            assert.equal((await request(documentsA, {
+                method: "POST", cookie: loginA.cookie, multipart: makeUpload(),
+            })).status, 202);
+            assert.equal((await owner(workspacePath, "DELETE")).status, 200);
+            assert.equal((await owner(workspacePath, "GET")).status, 404);
+            assert.deepEqual(await storedFiles(), initialFiles);
 
         } finally {
             try {

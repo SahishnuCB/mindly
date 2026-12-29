@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { request } from "../services/api";
+import { Panel } from "./Theme";
 
-export default function Graph({ path, version }) {
+export default function Graph({ path, version, query, search }) {
   const [graph, setGraph] = useState(null);
   const [error, report] = useState("");
   useEffect(() => {
@@ -19,14 +20,20 @@ export default function Graph({ path, version }) {
     };
   }, [path, version]);
   return (
-    <section className="panel">
+    <Panel className="graph-view">
       <h2>Concept graph</h2>
       {error ? (
         <p role="alert">{error} Use Refresh to retry.</p>
       ) : !graph ? (
         <p>Loading graph…</p>
       ) : graph.nodes.length ? (
-        <Explorer graph={graph} path={path + "/graph"} />
+        <Explorer
+          graph={graph}
+          path={path + "/graph"}
+          version={version}
+          query={query}
+          search={search}
+        />
       ) : (
         <div className="empty">
           <b>No concepts yet</b>
@@ -36,12 +43,11 @@ export default function Graph({ path, version }) {
           </p>
         </div>
       )}
-    </section>
+    </Panel>
   );
 }
 
-function Explorer({ graph: { nodes, edges }, path }) {
-  const [query, search] = useState("");
+function Explorer({ graph: { nodes, edges }, path, version, query, search }) {
   const [id, select] = useState(nodes[0].id);
   const [relation, inspect] = useState(null);
   const [page, move] = useState(0);
@@ -71,13 +77,6 @@ function Explorer({ graph: { nodes, edges }, path }) {
         {edges.length} {edges.length === 1 ? "relationship" : "relationships"}
       </p>
       <div className="bar">
-        <input
-          type="search"
-          aria-label="Find concept"
-          placeholder="Find a concept"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
         <select
           aria-label="Explore concept"
           value={query ? "" : focus.id}
@@ -95,72 +94,83 @@ function Explorer({ graph: { nodes, edges }, path }) {
           ))}
         </select>
       </div>
-      <div className="map preview-graph">
-        <button
-          className="hub preview-node central"
-          aria-pressed={!selected}
-          onClick={() => inspect(null)}
-        >
-          {focus.name}
-          <span>
-            {focus.frequency} {focus.frequency === 1 ? "mention" : "mentions"}
-          </span>
-        </button>
+      <div className="exploration">
         <div>
-          {links.length === 0 && (
-            <p>No relationships found for this concept.</p>
+          <div className="map preview-graph">
+            <button
+              className="hub preview-node central"
+              aria-pressed={!selected}
+              onClick={() => inspect(null)}
+            >
+              {focus.name}
+              <span>
+                {focus.frequency}{" "}
+                {focus.frequency === 1 ? "mention" : "mentions"}
+              </span>
+            </button>
+            <div>
+              {links.length === 0 && (
+                <p>No relationships found for this concept.</p>
+              )}
+              {links.slice(page, page + 6).map((edge) => {
+                const outgoing = edge.sourceConceptId === focus.id;
+                const other = byId.get(
+                  outgoing ? edge.targetConceptId : edge.sourceConceptId,
+                );
+                return (
+                  <div key={edge.id} className="branch">
+                    <button
+                      className="preview-node"
+                      aria-pressed={selected?.id === edge.id}
+                      onClick={() => inspect(edge.id)}
+                    >
+                      {outgoing ? "→ " : "← "}
+                      {edge.type.replaceAll("_", " ")}
+                      {outgoing ? " →" : " ←"}
+                    </button>
+                    <button
+                      className="preview-node"
+                      onClick={() => open(other)}
+                    >
+                      {other.name}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          {links.length > 6 && (
+            <div className="row">
+              <button disabled={!page} onClick={() => move(page - 6)}>
+                Previous links
+              </button>
+              <button
+                disabled={page + 6 >= links.length}
+                onClick={() => move(page + 6)}
+              >
+                More links
+              </button>
+            </div>
           )}
-          {links.slice(page, page + 6).map((edge) => {
-            const outgoing = edge.sourceConceptId === focus.id;
-            const other = byId.get(
-              outgoing ? edge.targetConceptId : edge.sourceConceptId,
-            );
-            return (
-              <div key={edge.id} className="branch">
-                <button
-                  aria-pressed={selected?.id === edge.id}
-                  onClick={() => inspect(edge.id)}
-                >
-                  {outgoing ? "→ " : "← "}
-                  {edge.type.replaceAll("_", " ")}
-                  {outgoing ? " →" : " ←"}
-                </button>
-                <button className="preview-node" onClick={() => open(other)}>
-                  {other.name}
-                </button>
-              </div>
-            );
-          })}
+          <p>
+            Select a concept to explore it or an arrow to read its sources.
+            Check inferred links against the text.
+          </p>
         </div>
+        <section className="sources">
+          <h2>
+            Sources ·{" "}
+            {selected
+              ? [
+                  byId.get(selected.sourceConceptId).name,
+                  selected.type.replaceAll("_", " "),
+                  byId.get(selected.targetConceptId).name,
+                ].join(" ")
+              : focus.name}
+          </h2>
+          <Evidence key={url + version} url={url} />
+        </section>
       </div>
-      {links.length > 6 && (
-        <div className="row">
-          <button disabled={!page} onClick={() => move(page - 6)}>
-            Previous links
-          </button>
-          <button
-            disabled={page + 6 >= links.length}
-            onClick={() => move(page + 6)}
-          >
-            More links
-          </button>
-        </div>
-      )}
-      <p>
-        Select a concept to explore it or an arrow to read its sources. Check
-        inferred links against the text.
-      </p>
-      <h2>
-        Sources ·{" "}
-        {selected
-          ? [
-              byId.get(selected.sourceConceptId).name,
-              selected.type.replaceAll("_", " "),
-              byId.get(selected.targetConceptId).name,
-            ].join(" ")
-          : focus.name}
-      </h2>
-      <Evidence key={url} url={url} />
     </>
   );
 }

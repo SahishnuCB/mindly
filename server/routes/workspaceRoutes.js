@@ -33,6 +33,7 @@ const requireAuth =
     require("../middleware/requireAuth");
 
 const router = express.Router();
+const library = require("../controllers/libraryController");
 
 
 // Every workspace endpoint requires authentication.
@@ -61,6 +62,14 @@ router.post(
 );
 
 router.get("/:id", getWorkspace);
+
+router.delete("/:id", requireWorkspace, library.deleteWorkspace);
+
+const documentPath = "/:id/documents/:documentId";
+router.patch(documentPath, requireWorkspace, requireJson, library.rename);
+router.delete(documentPath, requireWorkspace, library.deleteDocument);
+router.post(documentPath + "/retry", requireWorkspace, documentUploadLimiter, library.retry);
+router.post(documentPath + "/reprocess", requireWorkspace, documentUploadLimiter, library.reprocess);
 
 router.patch(
     "/:id",

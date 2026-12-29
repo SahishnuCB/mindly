@@ -1,10 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import {
-  BrowserRouter,
-  Link,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
+import { BrowserRouter, useLocation, useNavigate } from "react-router-dom";
 import { request } from "./services/api";
 import LandingPage from "./pages/LandingPage";
 import AuthPage from "./pages/AuthPage";
@@ -80,25 +75,9 @@ function Mindly() {
     );
   if (user)
     return (
-      <div className="site-page screen workspace">
+      <div className="site-page workspace">
         <Network />
-        <header className="polish-header">
-          <div className="polish-header-inner">
-            <Link className="brand" to="/" aria-label="Mindly home">
-              <span className="brand-symbol" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-              <span>mindly</span>
-            </Link>
-            <button className="button button-quiet" onClick={logout}>
-              Sign out
-            </button>
-          </div>
-        </header>
-        {error && <p role="alert">{error}</p>}
-        <Workspace />
+        <Workspace user={user} logout={logout} sessionError={error} />
       </div>
     );
 

@@ -1,3 +1,4 @@
+import { SiteHeader } from "../components/Theme";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FiArrowLeft } from "react-icons/fi";
@@ -109,26 +110,11 @@ export default function AuthPage({
   return (
     <div className="site-page auth-page auth-polish">
       <Network />
-      <header className="auth-header">
-        <div className="auth-header-inner">
-          <Link
-            className="brand"
-            to="/"
-            aria-label="Mindly home"
-            onClick={onLeave}
-          >
-            <span className="brand-symbol" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-            <span>mindly</span>
-          </Link>
-          <Link className="back-link" to="/" onClick={onLeave}>
-            <FiArrowLeft aria-hidden="true" /> Back to home
-          </Link>
-        </div>
-      </header>
+      <SiteHeader auth onHome={onLeave}>
+        <Link className="back-link" to="/" onClick={onLeave}>
+          <FiArrowLeft aria-hidden="true" /> Back to home
+        </Link>
+      </SiteHeader>
       <main className="auth-main">
         <div className="auth-companion-area">
           <AuthCompanion

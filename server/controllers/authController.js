@@ -80,13 +80,50 @@ async function register(req, res, next) {
     }
 }
 
+async function resendVerification(req, res) {
+    res.set("Cache-Control", "no-store");
+    const validation = forgotPasswordSchema.safeParse(req.body);
+    if (!validation.success) {
+        return res.status(400).json({ status: "error", message: "Enter a valid email address." });
+    }
+
+    // Keep earlier links valid. An anonymous resend must not cancel a valid request.
+    const { id, tokenHash } = issueLink("verify");
+    await pool.query(`
+        WITH pending AS (
+            INSERT INTO pending_registrations (token_hash, name, email, password_hash)
+            SELECT $2, name, email, password_hash FROM pending_registrations
+            WHERE email = $1 AND expires_at > now()
+              AND NOT EXISTS (SELECT 1 FROM users WHERE email = $1)
+            ORDER BY created_at DESC, token_hash LIMIT 1
+            RETURNING token_hash, expires_at
+        )
+        INSERT INTO email_outbox (id, kind, registration_hash, expires_at)
+        SELECT $3, 'verify', token_hash, expires_at FROM pending
+    `, [validation.data.email, tokenHash, id]);
+    res.status(202).json({
+        status: "success",
+        message: "If your registration is still active, a new link is on its way. If it expired, sign up again.",
+    });
+}
+
+function signedIn(res, user, session) {
+    setSessionCookie(res, session);
+    return res.status(200).json({
+        status: "success",
+        message: "Login successful.",
+        user: { id: user.id, name: user.name, email: user.email, emailVerified: true },
+    });
+}
+
 async function verifyEmail(req, res, next) {
     res.set("Cache-Control", "no-store");
 
     const rejectVerification = () =>
         res.status(400).json({
             status: "error",
-            message: "Invalid or expired verification details.",
+            code: "LINK_UNAVAILABLE",
+            message: "This link has expired, was already used or is incomplete. Log in if you verified your email, or sign up again.",
         });
 
     const validation = verifyEmailSchema.safeParse(req.body);
@@ -122,44 +159,40 @@ async function verifyEmail(req, res, next) {
         );
 
         if (!passwordMatches) {
-            return rejectVerification();
+            return res.status(400).json({
+                status: "error",
+                message: "That password doesn't match your registration. Try again.",
+            });
         }
 
-        const activation = await pool.query(
-            `
-            WITH consumed AS (
-                DELETE FROM pending_registrations
-                WHERE token_hash = $1
-                AND password_hash = $2
-                AND expires_at > clock_timestamp()
-                RETURNING name, email, password_hash
-            )
-            INSERT INTO users (
-                name,
-                email,
-                password_hash,
-                email_verified_at
-            )
-            SELECT
-                name,
-                email,
-                password_hash,
-                NOW()
-            FROM consumed
-            ON CONFLICT (email) DO NOTHING
-            RETURNING id
-            `,
-            [tokenHash, passwordHash],
-        );
-
-        if (activation.rowCount !== 1) {
-            return rejectVerification();
+        // Only the winning insert can establish a session. Roll back activation
+        // and token consumption together if session creation fails.
+        const db = await pool.connect();
+        try {
+            await db.query("BEGIN");
+            const { rows: [user] } = await db.query(`
+                INSERT INTO users (name, email, password_hash, email_verified_at)
+                SELECT name, email, password_hash, now() FROM pending_registrations
+                WHERE token_hash = $1 AND password_hash = $2 AND expires_at > clock_timestamp()
+                ON CONFLICT (email) DO NOTHING
+                RETURNING id, name, email
+            `, [tokenHash, passwordHash]);
+            if (!user) {
+                await db.query("ROLLBACK");
+                return rejectVerification();
+            }
+            await db.query("DELETE FROM pending_registrations WHERE email = $1", [user.email]);
+            await revokeSession(req.cookies?.[SESSION_COOKIE_NAME], db);
+            const session = await createSession(user.id, passwordHash, db);
+            if (!session) throw new Error("Could not establish verified session.");
+            await db.query("COMMIT");
+            return signedIn(res, user, session);
+        } catch (error) {
+            await db.query("ROLLBACK");
+            throw error;
+        } finally {
+            db.release();
         }
-
-        return res.status(200).json({
-            status: "success",
-            message: "Email verified successfully. You can now log in.",
-        });
     } catch (error) {
         return next(error);
     }
@@ -196,6 +229,12 @@ async function login(req, res, next) {
                 email_verified_at
             FROM users
             WHERE email = $1
+            UNION ALL
+            (SELECT NULL, name, email, password_hash, NULL
+             FROM pending_registrations
+             WHERE email = $1 AND expires_at > now()
+               AND NOT EXISTS (SELECT 1 FROM users WHERE email = $1)
+             ORDER BY created_at DESC, token_hash LIMIT 1)
             `,
             [email],
         );
@@ -208,12 +247,15 @@ async function login(req, res, next) {
                 password
             );
 
-        if (
-            !user ||
-            !passwordMatches ||
-            !user.email_verified_at
-        ) {
+        if (!user || !passwordMatches) {
             return rejectLogin();
+        }
+        if (!user.email_verified_at) {
+            return res.status(403).json({
+                status: "error",
+                code: "EMAIL_UNVERIFIED",
+                message: "Verify your email before you log in.",
+            });
         }
 
         const previousToken =
@@ -230,18 +272,7 @@ async function login(req, res, next) {
             return rejectLogin();
         }
 
-        setSessionCookie(res, session);
-
-        return res.status(200).json({
-            status: "success",
-            message: "Login successful.",
-            user: {
-                id: user.id,
-                name: user.name,
-                email: user.email,
-                emailVerified: true,
-            },
-        });
+        return signedIn(res, user, session);
     } catch (error) {
         return next(error);
     }
@@ -343,6 +374,7 @@ async function resetPassword(req, res, next) {
 }
 
 module.exports = {
+    resendVerification,
     register,
     verifyEmail,
     login,

@@ -23,7 +23,7 @@ export async function request(
     }
     throw Object.assign(
       new Error(data?.message || "Service unavailable. Please try again."),
-      { status: response.status },
+      { status: response.status, code: data?.code },
     );
   }
   return data;

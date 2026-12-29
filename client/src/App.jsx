@@ -107,6 +107,7 @@ function Mindly() {
     {
       "/login": "login",
       "/signup": "register",
+      "/check-email": "check-email",
       "/forgot-password": "forgot-password",
     }[pathname];
   if (mode)
@@ -115,9 +116,11 @@ function Mindly() {
         key={mode}
         mode={mode}
         token={link?.token}
+        email={state?.email}
         notice={state?.notice || error}
         onLeave={finishLink}
         onLogin={(value) => {
+          finishLink();
           report("");
           setUser(value);
           navigate("/", { replace: true });

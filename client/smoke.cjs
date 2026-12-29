@@ -127,7 +127,18 @@ async function smoke() {
     await page.getByText("Passwords do not match.").waitFor();
     await page.locator("[name=confirmPassword]").fill(password);
     await button("Create account").click();
-    await page.getByText(/Registration request received/).waitFor();
+    await page.getByRole("heading", { name: "Check your email" }).waitFor();
+    assert.equal(page.url(), origin + "/check-email");
+    await page.reload();
+    await expect(page.getByLabel("Email address")).toHaveValue(email);
+    await page.setViewportSize({ width: 320, height: 700 });
+    await expect(button("Resend verification email")).toBeVisible();
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await page.setViewportSize({ width: 1280, height: 800 });
     // Deliver the first attempt before starting the polling loop, then restart delivery.
     const {
       processNext,
@@ -143,11 +154,27 @@ async function smoke() {
     );
     stopMailer = startMailer(pool);
     await expect.poll(() => mail.messages.length, { timeout: 15000 }).toBe(1);
+    await page.getByRole("link", { name: "Log in" }).click();
+    await fill();
+    await button("Log in").click();
+    await page.getByText("Verify your email before you log in.").waitFor();
+    await button("Resend verification email").click();
+    await page.getByText(/a new link is on its way/).waitFor();
+    await expect.poll(() => mail.messages.length).toBe(2);
+    assert.notEqual(mail.messages[0], mail.messages[1]);
     await page.goto(mail.messages.at(-1));
     await page.locator("[name=password]").fill(password);
     assert.equal(page.url(), origin + "/");
     await button("Verify email").click();
-    await page.getByText(/Email verified/).waitFor();
+    await button("Sign out").waitFor();
+    await page.reload();
+    await button("Sign out").click();
+    await page.locator(".cinema-hero").waitFor();
+    await page.goto(mail.messages[0]);
+    await page.locator("[name=password]").fill(password);
+    await button("Verify email").click();
+    await page.getByText(/This link has expired/).waitFor();
+    await page.getByRole("link", { name: "Log in" }).click();
     await button("Forgot password?").click();
     await button("Send reset link").waitFor();
     await page.reload();
@@ -169,7 +196,7 @@ async function smoke() {
       (item) => item.name === "__Host-mindly_session",
     );
     assert.ok(cookie?.secure && cookie.httpOnly && cookie.sameSite === "Lax");
-    await expect.poll(() => mail.messages.length).toBe(3);
+    await expect.poll(() => mail.messages.length).toBe(4);
     await button("+ Create").click();
     const python = path.resolve(
       __dirname,

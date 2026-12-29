@@ -2,6 +2,7 @@ const express = require("express");
 
 const {
     register,
+    resendVerification,
     verifyEmail,
     login,
     getCurrentUser,
@@ -12,6 +13,8 @@ const {
 
 const {
     registrationLimiter,
+    resendLimiter,
+    resendAccountLimiter,
     verificationLimiter,
     loginLimiter,
     loginAccountLimiter,
@@ -23,6 +26,8 @@ const {
 const requireAuth = require("../middleware/requireAuth");
 
 const router = express.Router();
+
+router.post("/resend-verification", resendLimiter, requireJson, resendAccountLimiter, resendVerification);
 
 router.post(
     "/register",

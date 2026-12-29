@@ -1,5 +1,15 @@
 # Mindly progress
 
+## Product milestone 1 — Authentication UX
+
+Reviewed the technical review, design instructions, roadmap and progress at 0e4a515. Branch matched origin after fetch. Reuse existing session, outbox and PostgreSQL limiter infrastructure. No deployment or commit. Milestones 2–6 are planning only.
+
+Registration now opens /check-email in the restored auth layout. Login shows verification instructions only after the pending password matches. POST /api/auth/resend-verification gives a neutral response for valid addresses and queues a fresh link for the latest active registration without cancelling earlier links. PostgreSQL limits requests to 3 per normalized email per 30 minutes and 10 per IP per 15 minutes. Expired registrations require a fresh signup. Successful verification consumes pending links, rotates the browser session and activates the account in one database transaction. No migration or new dependencies.
+
+Passed 26 server tests in a disposable PostgreSQL schema, 13 worker tests, two client tests, lint and the production build. Forced session insertion failure verified rollback. Concurrent verification produced one session. The first browser run raced the logout redirect. After waiting for the landing screen, both native and scanned Edge workflows passed with isolated HTTPS, SMTP retry, mobile width check at 320 px, resend, automatic sign-in, reload, rejected link reuse, recovery and graph evidence. Local signup, check-email page, API readiness and inbox returned HTTP 200 after the API restart. Owner approved the authentication UX and visuals for commit.
+
+## Historical release work
+
 Baseline on feature/workspace-graph at ade697d matched origin. No existing roadmap. Express already mounts authenticated workspace routes and persists graph data transactionally. React calls an unmounted route, logs document text and never renders its graph. The root README lacks setup instructions.
 
 Baseline passed 15 Node tests including local PostgreSQL and six Python tests from worker. Next follow ROADMAP.md in order.

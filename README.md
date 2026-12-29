@@ -38,7 +38,7 @@ npm --prefix server run worker
 npm --prefix client run dev
 ```
 
-Open http://localhost:5173 and create an account. Open the verification link in the local mail catcher and repeat your registration password. The frontend origin must exactly match FRONTEND_ORIGIN. The development API defaults to http://localhost:5000/api. Override VITE_API_BASE_URL at build time if needed.
+Open http://localhost:5173 and create an account. On the check-email page, follow the instructions to open the verification link in the local mail catcher and enter your registration password. This signs you in automatically. Each link lasts 30 minutes. You can resend while registration is active (3 requests per email per 30 minutes and 10 per IP per 15 minutes). Sign up again if the registration has expired. The frontend origin must exactly match FRONTEND_ORIGIN. The development API defaults to http://localhost:5000/api. Override VITE_API_BASE_URL at build time if needed.
 
 Use unlocked PDFs under 10 MB with selectable text, clear printed English scans, or a mixture of both. Check OCR-labelled quotations against the original. Long scans may exceed the 120-second extraction limit. Split them into shorter PDFs. Limits include 300 pages and one million extracted characters per file, 100 documents and 250 MB per account. If a file stays queued, check the worker terminal, database settings and shared storage. Refresh the library after restarting services.
 

@@ -6,7 +6,7 @@ const {
     isValidSessionToken,
 } = require("../utils/sessionToken");
 
-async function createSession(userId, expectedPasswordHash) {
+async function createSession(userId, expectedPasswordHash, db = pool) {
     if (
         typeof expectedPasswordHash !== "string" ||
         expectedPasswordHash.length === 0
@@ -16,7 +16,7 @@ async function createSession(userId, expectedPasswordHash) {
 
     const { token, tokenHash } = generateSessionToken();
 
-    const result = await pool.query(
+    const result = await db.query(
         `
         WITH eligible_user AS (
             SELECT id
@@ -72,12 +72,12 @@ async function getSessionUser(token) {
     return result.rows[0] ?? null;
 }
 
-async function revokeSession(token) {
+async function revokeSession(token, db = pool) {
     if (!isValidSessionToken(token)) {
         return false;
     }
 
-    const result = await pool.query(
+    const result = await db.query(
         `
         DELETE FROM user_sessions
         WHERE token_hash = $1

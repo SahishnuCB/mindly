@@ -103,31 +103,35 @@ const forgotPasswordLimiter = rateLimit({
 });
 
 
-const forgotPasswordAccountLimiter = rateLimit({
-    store: new PostgresRateLimitStore("forgotPasswordAccountLimiter"),
-    windowMs: 30 * 60 * 1000,
-    limit: 3,
-
+const resendLimiter = rateLimit({
+    store: new PostgresRateLimitStore("resendLimiter"),
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
     standardHeaders: "draft-8",
     legacyHeaders: false,
-
-    skip: (req) =>
-        !forgotPasswordSchema.safeParse(req.body).success,
-
-    keyGenerator: (req) => {
-        const { email } =
-            forgotPasswordSchema.parse(req.body);
-
-        return createHash("sha256")
-            .update(email)
-            .digest("hex");
-    },
-
-    message: {
-        status: "error",
-        message: "Too many recovery attempts. Please try again later.",
-    },
+    message: { status: "error", message: "Too many resend requests. Try again in 15 minutes." },
 });
+
+function emailLimiter(scope, message) {
+    return rateLimit({
+        store: new PostgresRateLimitStore(scope),
+        windowMs: 30 * 60 * 1000,
+        limit: 3,
+        standardHeaders: "draft-8",
+        legacyHeaders: false,
+        skip: req => !forgotPasswordSchema.safeParse(req.body).success,
+        keyGenerator: req => {
+            const { email } = forgotPasswordSchema.parse(req.body);
+            return createHash("sha256").update(email).digest("hex");
+        },
+        message: { status: "error", message },
+    });
+}
+
+const forgotPasswordAccountLimiter = emailLimiter("forgotPasswordAccountLimiter",
+    "Too many recovery attempts. Please try again later.");
+const resendAccountLimiter = emailLimiter("resendAccountLimiter",
+    "Too many resend requests. Try again in 30 minutes.");
 
 
 const resetPasswordLimiter = rateLimit({
@@ -145,6 +149,8 @@ const resetPasswordLimiter = rateLimit({
 });
 
 module.exports = {
+    resendLimiter,
+    resendAccountLimiter,
     registrationLimiter,
     verificationLimiter,
     loginLimiter,
